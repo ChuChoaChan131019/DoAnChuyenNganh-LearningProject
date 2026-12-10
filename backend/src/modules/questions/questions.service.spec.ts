@@ -9,13 +9,11 @@ describe('QuestionsService review count', () => {
   let select: ReturnType<typeof vi.fn>;
   let eq: ReturnType<typeof vi.fn>;
   let is: ReturnType<typeof vi.fn>;
-  let not: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    not = vi.fn().mockResolvedValue({ count: 7, error: null });
-    is = vi.fn().mockReturnThis();
+    is = vi.fn().mockResolvedValue({ count: 7, error: null });
     eq = vi.fn().mockReturnThis();
-    select = vi.fn().mockReturnValue({ eq, is, not });
+    select = vi.fn().mockReturnValue({ eq, is });
     from = vi.fn().mockReturnValue({ select });
 
     service = new QuestionsService({
@@ -30,17 +28,16 @@ describe('QuestionsService review count', () => {
     expect(select).toHaveBeenCalledWith('id', { count: 'exact', head: true });
     expect(eq).toHaveBeenCalledWith('status', 'draft');
     expect(is).toHaveBeenCalledWith('generated_for_user_id', null);
-    expect(not).toHaveBeenCalledWith('submitted_for_review_at', 'is', null);
   });
 
   it('returns zero when Supabase does not provide a count', async () => {
-    not.mockResolvedValueOnce({ count: null, error: null });
+    is.mockResolvedValueOnce({ count: null, error: null });
 
     await expect(service.countPendingReview()).resolves.toEqual({ count: 0 });
   });
 
   it('propagates Supabase query failures', async () => {
-    not.mockResolvedValueOnce({ count: null, error: { message: 'count failed' } });
+    is.mockResolvedValueOnce({ count: null, error: { message: 'count failed' } });
 
     await expect(service.countPendingReview()).rejects.toThrow(BadRequestException);
   });
