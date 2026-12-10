@@ -29,7 +29,6 @@ export class QuestionsService {
       .select('id', { count: 'exact', head: true })
       .eq('status', QuestionStatus.DRAFT)
       .is('generated_for_user_id', null)
-      .not('submitted_for_review_at', 'is', null);
     this.throwQueryError(error);
     return { count: count ?? 0 };
   }
@@ -124,23 +123,12 @@ export class QuestionsService {
     id: string,
     status: QuestionStatus | undefined,
     actorId: string,
-    reason?: string,
+    _reason?: string,
     expectedVersion?: number,
   ) {
     await this.assertQuestionManager(actorId);
-    if (
-      status !== QuestionStatus.APPROVED &&
-      status !== QuestionStatus.REJECTED
-    ) {
-      throw new BadRequestException(
-        'Only approved or rejected is a valid review decision',
-      );
-    }
-    if (status === QuestionStatus.REJECTED && !reason?.trim()) {
-      throw new BadRequestException(
-        'A reason is required when rejecting a question',
-      );
-    }
+    if (status !== QuestionStatus.APPROVED)
+      throw new BadRequestException('Only draft questions can be published');
     const current = await this.getReviewState(id);
     this.assertNotDeleted(current);
     if (expectedVersion !== undefined && expectedVersion !== current.version) {
@@ -151,23 +139,21 @@ export class QuestionsService {
     if (current.status !== QuestionStatus.DRAFT) {
       throw new ConflictException('Only draft questions can be reviewed');
     }
-    if (status === QuestionStatus.APPROVED) {
-      const question = await this.getById(id);
-      this.validateQuestion({
-        ...question,
-        options: question.options ?? [],
-      } as QuestionDto);
-      await this.assertQuestionHasChapter(id);
-    }
+    const question = await this.getById(id);
+    this.validateQuestion({
+      ...question,
+      options: question.options ?? [],
+    } as QuestionDto);
+    await this.assertQuestionHasChapter(id);
 
     const { data, error } = await this.supabaseService
       .getAdminClient()
       .rpc('transition_shared_question_with_history', {
         p_actor_id: actorId,
         p_question_id: id,
-        p_action: status === QuestionStatus.APPROVED ? 'approve' : 'reject',
+        p_action: 'approve',
         p_expected_version: expectedVersion ?? current.version,
-        p_reason: reason?.trim() || null,
+        p_reason: null,
       });
     this.throwRpcError(error);
     const result = Array.isArray(data) ? data[0] : data;
@@ -182,7 +168,7 @@ export class QuestionsService {
     expectedVersion: number,
   ) {
     if (!reason?.trim())
-      throw new BadRequestException('Cần nhập lý do gỡ duyệt.');
+      throw new BadRequestException('Cần nhập lý do gỡ công bố.');
     if (!Number.isInteger(expectedVersion) || expectedVersion < 1) {
       throw new BadRequestException('Phiên bản câu hỏi không hợp lệ.');
     }
@@ -198,40 +184,6 @@ export class QuestionsService {
     const result = Array.isArray(data) ? data[0] : data;
     if (!result) throw new NotFoundException('Question not found');
     return result;
-  }
-
-  async submitForReview(
-    id: string,
-    actorId: string,
-    _role: string,
-    expectedVersion?: number,
-  ) {
-    await this.assertQuestionManager(actorId);
-    const current = await this.getReviewState(id);
-    this.assertNotDeleted(current);
-    if (expectedVersion !== undefined && expectedVersion !== current.version) {
-      throw new ConflictException(
-        'Question has changed; reload before submitting it',
-      );
-    }
-    const question = await this.getById(id);
-    this.validateQuestion({
-      ...question,
-      options: question.options ?? [],
-    } as QuestionDto);
-    const { data, error } = await this.supabaseService
-      .getAdminClient()
-      .rpc('transition_shared_question_with_history', {
-        p_actor_id: actorId,
-        p_question_id: id,
-        p_action: 'submit',
-        p_expected_version: expectedVersion ?? current.version,
-        p_reason: null,
-      });
-    this.throwRpcError(error);
-    const result = Array.isArray(data) ? data[0] : data;
-    if (!result) throw new NotFoundException('Question not found');
-    return { ...result, review_pending: true };
   }
 
   async getById(id: string) {
@@ -478,14 +430,13 @@ export class QuestionsService {
   private async getReviewState(id: string): Promise<{
     id: string;
     status: QuestionStatus;
-    submitted_for_review_at: string | null;
     version: number;
     deleted_at: string | null;
   }> {
     const { data, error } = await this.supabaseService
       .getClient()
       .from('questions')
-      .select('id,status,submitted_for_review_at,version,deleted_at')
+      .select('id,status,version,deleted_at')
       .eq('id', id)
       .is('generated_for_user_id', null)
       .maybeSingle();
@@ -494,7 +445,6 @@ export class QuestionsService {
     return {
       id: data.id,
       status: data.status as QuestionStatus,
-      submitted_for_review_at: data.submitted_for_review_at ?? null,
       version: Number(data.version ?? 1),
       deleted_at: data.deleted_at ?? null,
     };
@@ -553,7 +503,6 @@ export class QuestionsService {
     difficulty?: string;
     status?: string;
     is_ai_generated?: string;
-    submitted_for_review?: string;
     is_deleted?: string;
   }) {
     const supabase = this.supabaseService.getClient();
@@ -568,7 +517,6 @@ export class QuestionsService {
       status,
       explanation,
       is_ai_generated,
-       submitted_for_review_at,
        version,
        created_by,
        updated_by,
@@ -620,9 +568,6 @@ export class QuestionsService {
       filters?.is_deleted === 'true'
         ? query.not('deleted_at', 'is', null)
         : query.is('deleted_at', null);
-    if (filters?.submitted_for_review === 'true') {
-      query = query.not('submitted_for_review_at', 'is', null);
-    }
     const { data, error } = await query;
     this.throwQueryError(error);
     return (data ?? []).map((question) => ({
@@ -665,7 +610,6 @@ export class QuestionsService {
       status,
       explanation,
       is_ai_generated,
-      submitted_for_review_at,
       version,
       created_by,
       updated_by,
@@ -730,9 +674,6 @@ export class QuestionsService {
       query = query.is('deleted_at', null);
     }
 
-    if (filters.submitted_for_review === 'true') {
-      query = query.not('submitted_for_review_at', 'is', null);
-    }
 
     // Sắp xếp cố định trước khi lấy trang.
     // ID dùng để phân biệt các bản ghi cùng thời điểm.

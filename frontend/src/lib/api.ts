@@ -933,7 +933,6 @@ export const questionApi = {
       status?: import("../types/question").QuestionStatus;
       is_ai_generated?: boolean;
       is_deleted?: boolean;
-      submitted_for_review?: boolean;
     } = {},
   ): Promise<import("../types/question").QuestionItem[]> => {
     const params = new URLSearchParams();
@@ -949,8 +948,6 @@ export const questionApi = {
       params.set("is_ai_generated", String(filters.is_ai_generated));
     if (filters.is_deleted !== undefined)
       params.set("is_deleted", String(filters.is_deleted));
-    if (filters.submitted_for_review !== undefined)
-      params.set("submitted_for_review", String(filters.submitted_for_review));
     const query = params.toString();
     return request<import("../types/question").QuestionItem[]>(
       `/api/v1/questions${query ? `?${query}` : ""}`,
@@ -968,7 +965,6 @@ export const questionApi = {
       status?: string;
       is_ai_generated?: boolean;
       is_deleted?: boolean;
-      submitted_for_review?: boolean;
       page?: number;
       page_size?: number;
     } = {},
@@ -1079,18 +1075,6 @@ export const questionApi = {
       }>(`/api/v1/questions/${encodeURIComponent(id)}/revoke-approval`, {
         method: "POST",
         body: JSON.stringify({ reason, expected_version }),
-      }),
-    ),
-  submitForReview: (id: string, expected_version?: number) =>
-    questionMutation(
-      request<{
-        id: string;
-        version: number;
-        status: import("../types/question").QuestionStatus;
-        review_pending: boolean;
-      }>(`/api/v1/questions/${id}/submit-review`, {
-        method: "POST",
-        body: JSON.stringify({ expected_version }),
       }),
     ),
   /** Xóa mềm: câu hỏi chuyển sang mục "Đã xóa" cho mọi người, có thể khôi phục. */

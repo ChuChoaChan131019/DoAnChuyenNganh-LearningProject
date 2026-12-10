@@ -6,7 +6,7 @@ export type QuestionType =
 
 export type DifficultyLevel = 'easy' | 'medium' | 'hard';
 
-export type QuestionStatus = 'draft' | 'approved' | 'rejected';
+export type QuestionStatus = 'draft' | 'approved';
 
 export interface QuestionOption {
   id?: string;
@@ -37,7 +37,6 @@ export interface QuestionItem {
   lesson_title?: string;
   course_title?: string;
   options?: QuestionOption[];
-  submitted_for_review_at?: string | null;
   version?: number;
   created_by?: string | null;
   updated_by?: string | null;
@@ -52,8 +51,8 @@ export interface QuestionHistoryItem {
   question_id: string;
   version: number;
   action: 'created' | 'updated' | 'submitted' | 'approved' | 'rejected' | 'unapproved';
-  from_status?: QuestionStatus | null;
-  to_status?: QuestionStatus | null;
+  from_status?: QuestionStatus | 'rejected' | null;
+  to_status?: QuestionStatus | 'rejected' | null;
   actor_id: string;
   reason?: string | null;
   snapshot?: Record<string, unknown> | null;

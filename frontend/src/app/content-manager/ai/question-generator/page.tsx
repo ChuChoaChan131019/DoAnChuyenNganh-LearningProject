@@ -534,7 +534,7 @@ export default function AIQuestionGeneratorPage() {
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-gray-500">
             AI chỉ tạo đề xuất từ nội dung bài học. Câu hỏi được lưu thành bản
-            nháp và phải gửi duyệt riêng, không tự động xuất bản.
+            nháp và chỉ được công bố sau khi kiểm tra, không tự động xuất bản.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-gray-200/80 bg-[#FFFAFC]/50 p-3 text-xs font-medium text-gray-600 shadow-sm">
@@ -547,7 +547,7 @@ export default function AIQuestionGeneratorPage() {
           <span className="rounded-2xl bg-white px-4 py-1.5">Lưu bản nháp</span>
           <ArrowRight className="h-3.5 w-3.5 text-gray-400" />
           <span className="rounded-2xl bg-amber-50 px-4 py-1.5 text-amber-700">
-            Gửi duyệt
+            Công bố
           </span>
         </div>
       </header>
