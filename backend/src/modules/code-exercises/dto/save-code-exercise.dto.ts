@@ -13,7 +13,9 @@ import {
   Min,
   MinLength,
   ValidateNested,
+  ValidateIf,
 } from 'class-validator';
+import { ExecutionLanguage } from '../../../common/programming-language.js';
 
 import { CODE_LANGUAGES, type CodeLanguage } from '../code-runner.service.js';
 
@@ -38,6 +40,10 @@ export class CodeTestCaseDto {
 }
 
 export class SaveCodeExerciseDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsEnum(ExecutionLanguage)
+  programming_language?: ExecutionLanguage;
+
   @IsUUID()
   lesson_id!: string;
 

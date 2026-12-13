@@ -1,3 +1,4 @@
+import { parseExecutionLanguage, ExecutionLanguage, parseProgrammingLanguage, ProgrammingLanguage } from '../../common/programming-language.js';
 import {
   BadRequestException,
   ConflictException,
@@ -38,6 +39,7 @@ export class CodeExercisesService {
       case '42501':
         throw new ForbiddenException('Bạn không có quyền thao tác');
 
+      case '40001':
       case 'PT409':
       case '23505':
         throw new ConflictException(error.message);
@@ -61,7 +63,11 @@ export class CodeExercisesService {
     actor: Actor,
     lessonId?: string,
     search?: string,
+    language?: ExecutionLanguage,
+    courseLanguage?: ProgrammingLanguage,
   ) {
+    parseExecutionLanguage(language);
+    parseProgrammingLanguage(courseLanguage);
     const supabase = this.supabaseService.getClient();
 
     let query = supabase
@@ -74,10 +80,14 @@ export class CodeExercisesService {
         published_revision_id,
         archived_at,
         created_at,
-        updated_at
+        updated_at,
+        lesson:lessons!inner(chapter:chapters!inner(course:courses!inner(programming_language)))
       `)
       .is('archived_at', null)
       .order('updated_at', { ascending: false });
+
+    if (language !== undefined) query = query.eq('language', language);
+    if (courseLanguage !== undefined) query = query.eq('lesson.chapter.course.programming_language', courseLanguage);
 
     if (lessonId) {
       query = query.eq('lesson_id', lessonId);
@@ -100,7 +110,8 @@ export class CodeExercisesService {
           title,
           difficulty,
           status,
-          edit_version
+          edit_version,
+          programming_language
         `)
         .in('exercise_id', ids)
         .in('status', ['draft', 'published'])
@@ -129,6 +140,7 @@ export class CodeExercisesService {
         return {
           ...exercise,
           can_edit: actor.role === 'admin' || exercise.created_by === actor.id,
+          programming_language: current?.programming_language,
           title: current?.title ?? '',
           difficulty: current?.difficulty ?? 'easy',
           status: current?.status ?? 'draft',
@@ -141,6 +153,7 @@ export class CodeExercisesService {
         };
       })
       .filter((item) => {
+        if (language !== undefined && item.programming_language !== language) return false;
         if (!search) return true;
 
         return item.title
@@ -276,39 +289,11 @@ export class CodeExercisesService {
 
   // 5. Sao chép một bài thành nháp mới
   async copy(id: string, actor: Actor) {
-    const original = await this.findOne(id, actor);
-    if (!original.can_edit) {
-      throw new ForbiddenException('Bạn không có quyền sao chép bài này');
-    }
-    const r = original.revision;
-
-    const payload: SaveCodeExerciseDto = {
-      lesson_id: original.lesson_id,
-      language: original.language,
-      title: `${r.title.slice(0, 145)} (bản sao)`,
-      difficulty: r.difficulty,
-      objective: r.objective,
-      description: r.description,
-      input_format: r.input_format,
-      output_format: r.output_format,
-      starter_code: r.starter_code,
-      hint_1: r.hint_1,
-      hint_2: r.hint_2,
-      hint_3: r.hint_3,
-      solution_code: r.solution_code,
-      solution_explanation: r.solution_explanation,
-      test_cases: r.test_cases.map((t: {
-        input: string;
-        expected_output: string;
-        is_public: boolean;
-      }) => ({
-        input: t.input,
-        expected_output: t.expected_output,
-        is_public: t.is_public,
-      })),
-    };
-
-    return this.create(payload, actor);
+    const { data, error } = await this.supabaseService.getClient().rpc('copy_code_exercise_draft', {
+      p_actor_id: actor.id, p_exercise_id: id,
+    });
+    if (error) this.databaseError(error);
+    return data;
   }
 
   // 6. Lưu trữ bài thay vì xóa hẳn

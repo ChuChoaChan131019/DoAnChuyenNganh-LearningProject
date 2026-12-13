@@ -8,6 +8,10 @@ import {
 } from '@nestjs/common';
 import { SupabaseService } from '../../config/supabase.service.js';
 import {
+  parseProgrammingLanguage,
+  type ProgrammingLanguage,
+} from '../../common/programming-language.js';
+import {
   ConfigureQuizQuestionsDto,
   QuestionDto,
   QuestionStatus,
@@ -28,17 +32,21 @@ export class QuestionsService {
       .from('questions')
       .select('id', { count: 'exact', head: true })
       .eq('status', QuestionStatus.DRAFT)
-      .is('generated_for_user_id', null)
+      .is('generated_for_user_id', null);
     this.throwQueryError(error);
     return { count: count ?? 0 };
   }
 
-  async listCourses() {
-    const { data, error } = await this.supabaseService
+  async listCourses(language?: ProgrammingLanguage) {
+    parseProgrammingLanguage(language);
+    let query = this.supabaseService
       .getClient()
       .from('courses')
-      .select('id,title,slug')
+      .select('id,title,slug,programming_language')
       .order('title');
+    if (language !== undefined)
+      query = query.eq('programming_language', language);
+    const { data, error } = await query;
     this.throwQueryError(error);
     return data ?? [];
   }
@@ -471,30 +479,50 @@ export class QuestionsService {
       throw new ForbiddenException(
         'Question management requires content_manager or admin',
       );
-    if (error.code === '22023') throw new BadRequestException(error.message);
+    if (['22023', '23514', '23502'].includes(error.code ?? ''))
+      throw new BadRequestException(error.message);
     throw new InternalServerErrorException(
       'Unable to save question transaction',
     );
   }
 
-  private throwQueryError(error: { message: string } | null) {
-    if (error) throw new BadRequestException(error.message);
+  private throwQueryError(error: { message: string; code?: string } | null) {
+    if (!error) return;
+
+    if (error.code === '40001') {
+      throw new ConflictException(
+        'Dữ liệu đang được cập nhật. Vui lòng thử lại.',
+      );
+    }
+
+    throw new BadRequestException(error.message);
   }
 
-  private throwMutationError(error: { message: string } | null) {
+  private throwMutationError(error: { message: string; code?: string } | null) {
     if (!error) return;
+
+    if (error.code === '40001') {
+      throw new ConflictException(
+        'Câu hỏi đang được cập nhật. Vui lòng thử lại.',
+      );
+    }
+
     if (
       error.message.includes('attempt') ||
       error.message.includes('quiz_questions')
     ) {
       throw new ConflictException(error.message);
     }
-    if (error.message.includes('not found'))
+
+    if (error.message.includes('not found')) {
       throw new NotFoundException(error.message);
+    }
+
     throw new BadRequestException(error.message);
   }
 
   async listQuestions(filters?: {
+    programming_language?: string;
     search?: string;
     course_id?: string;
     chapter_id?: string;
@@ -505,6 +533,7 @@ export class QuestionsService {
     is_ai_generated?: string;
     is_deleted?: string;
   }) {
+    const language = parseProgrammingLanguage(filters?.programming_language);
     const supabase = this.supabaseService.getClient();
     let query = supabase
       .from('questions')
@@ -528,7 +557,7 @@ export class QuestionsService {
       course_id,
       chapter_id,
       lesson_id,
-      course:courses(id, title),
+      course:courses!inner(id, title, programming_language),
       chapter:chapters(id, title),
       lesson:lessons(id, title),
       options:question_options(id, option_text, is_correct, order_index)
@@ -537,6 +566,8 @@ export class QuestionsService {
       .is('generated_for_user_id', null)
       .order('created_at', { ascending: false });
 
+    if (language !== undefined)
+      query = query.eq('course.programming_language', language);
     if (filters?.search) {
       query = query.ilike('content', `%${filters.search}%`);
     }
@@ -577,6 +608,7 @@ export class QuestionsService {
   }
 
   async listQuestionsPaged(filters: Record<string, string> = {}) {
+    const language = parseProgrammingLanguage(filters.programming_language);
     const rawPage = Number(filters.page ?? 1);
     const rawSize = Number(filters.page_size ?? 10);
 
@@ -621,7 +653,7 @@ export class QuestionsService {
       course_id,
       chapter_id,
       lesson_id,
-      course:courses(id, title),
+      course:courses!inner(id, title, programming_language),
       chapter:chapters(id, title),
       lesson:lessons(id, title),
       options:question_options(
@@ -632,6 +664,8 @@ export class QuestionsService {
       )
       .is('generated_for_user_id', null);
 
+    if (language !== undefined)
+      query = query.eq('course.programming_language', language);
     // Các bộ lọc giống API danh sách cũ.
     if (filters.search?.trim()) {
       query = query.ilike('content', `%${filters.search.trim()}%`);
@@ -673,7 +707,6 @@ export class QuestionsService {
     } else {
       query = query.is('deleted_at', null);
     }
-
 
     // Sắp xếp cố định trước khi lấy trang.
     // ID dùng để phân biệt các bản ghi cùng thời điểm.

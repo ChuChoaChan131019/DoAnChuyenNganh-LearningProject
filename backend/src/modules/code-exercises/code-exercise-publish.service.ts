@@ -1,3 +1,4 @@
+import { requireRunnableExecutionLanguage } from '../../common/programming-language.js';
 import {
   BadRequestException,
   ConflictException,
@@ -103,6 +104,10 @@ export class CodeExercisePublishService {
     }
 
     const revision = detail.revision;
+    const language = requireRunnableExecutionLanguage(revision.programming_language);
+    if (detail.language !== revision.programming_language) {
+      throw new ConflictException('Metadata ngôn ngữ của bản nháp không nhất quán.');
+    }
 
     if (revision.status !== 'draft') {
       throw new ConflictException(
@@ -189,7 +194,7 @@ export class CodeExercisePublishService {
       const execution = await this.runner.run(
         revision.solution_code,
         test.input,
-        detail.language ?? 'csharp',
+        language,
       );
 
       const passed =
@@ -254,6 +259,7 @@ export class CodeExercisePublishService {
         case 'P0002':
           throw new NotFoundException('Không tìm thấy bản nháp cần xuất bản');
         case 'PT409':
+        case '40001':
         case '23505':
           throw new ConflictException(
             'Bản nháp hoặc trạng thái xuất bản đã thay đổi. Hãy tải lại.',

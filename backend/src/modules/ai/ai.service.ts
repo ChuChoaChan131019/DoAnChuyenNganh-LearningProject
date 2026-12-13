@@ -1,3 +1,4 @@
+import { requireCsharpCapability } from '../../common/programming-language.js';
 import {
   BadRequestException,
   HttpException,
@@ -260,7 +261,7 @@ export class AiService {
     const supabase = this.supabaseService.getAdminClient();
     const { data: courses, error: courseError } = await supabase
       .from('courses')
-      .select('id, title, description')
+      .select('id, title, description, programming_language')
       .eq('status', 'published')
       .order('title', { ascending: true });
     if (courseError)
@@ -524,12 +525,13 @@ Be concise, answer directly, and use short C# examples only when useful. Maximum
     const supabase = this.supabaseService.getAdminClient();
     const { data: course, error: courseError } = await supabase
       .from('courses')
-      .select('id, title, description')
+      .select('id, title, description, programming_language')
       .eq('id', courseId)
       .maybeSingle();
     if (courseError)
       throw new InternalServerErrorException('Unable to load course');
     if (!course) throw new NotFoundException('Course not found');
+    requireCsharpCapability(course.programming_language);
 
     const { data: chapter, error: chapterError } = await supabase
       .from('chapters')
@@ -1009,12 +1011,13 @@ ${boundedContext}
     const supabase = this.supabaseService.getAdminClient();
     const { data: course, error: courseError } = await supabase
       .from('courses')
-      .select('id, title')
+      .select('id, title, programming_language')
       .eq('id', body.course_id)
       .maybeSingle();
     if (courseError)
       throw new InternalServerErrorException('Unable to load course');
     if (!course) throw new NotFoundException('Course not found');
+    requireCsharpCapability(course.programming_language);
 
     const chapterQuery = supabase
       .from('chapters')

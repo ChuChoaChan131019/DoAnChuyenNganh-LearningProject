@@ -17,9 +17,9 @@ const question = { content: 'What does a variable store?', question_type: 'singl
 const base: GenerateAiQuestionsDto = { course_id: course, count: 1, question_type: QuestionType.SINGLE_CHOICE, difficulty: QuestionDifficulty.EASY };
 const lesson = (id: string, chapter_id: string) => ({ id, chapter_id, title: `Variables ${id}`, content: 'Variables store typed values that can change during program execution in C#.', code_example: 'int value = 42;', order_index: 0 });
 const gemini = (questions: unknown[]) => ({ ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ questions }) }] } }] }) });
-function setup(empty = false) {
+function setup(empty = false, language = 'csharp') {
   const tables: Record<string, Record<string, unknown>[]> = {
-    courses: [{ id: course, title: 'C# course' }],
+    courses: [{ id: course, title: 'C# course', programming_language: language }],
     chapters: [{ id: chapterA, course_id: course, title: 'Variables', order_index: 0 }, { id: chapterB, course_id: course, title: 'More variables', order_index: 1 }],
     lessons: [lesson(lessonA, chapterA), lesson(lessonB, chapterB)], questions: [],
   };
@@ -45,6 +45,11 @@ function setup(empty = false) {
 
 describe('AI authoring course/chapter/lesson scopes', () => {
   afterEach(() => vi.unstubAllGlobals());
+  it('blocks Java authoring AI before calling a provider', async () => {
+    const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
+    await expect(setup(false, 'java').service.generateAuthoringQuestions(base, 'actor')).rejects.toMatchObject({ status: 409 });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it('generates from a course and derives each placement from a verified source lesson', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(gemini([{ ...question, source_lesson_id: lessonB }])));
     const result = await setup().service.generateAuthoringQuestions(base, 'actor');

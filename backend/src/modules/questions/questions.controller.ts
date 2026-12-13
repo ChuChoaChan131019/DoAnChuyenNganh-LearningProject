@@ -21,6 +21,7 @@ import {
 } from './dto/question.dto.js';
 import { SaveAiDraftBatchDto } from './dto/ai-draft.dto.js';
 import { QuestionsService } from './questions.service.js';
+import { CourseLanguageQueryDto } from '../courses/dto/course-language-query.dto.js';
 
 @Controller('api/v1')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -28,12 +29,12 @@ import { QuestionsService } from './questions.service.js';
 export class QuestionsController {
   constructor(private readonly questionsService: QuestionsService) {}
 
-  @Get('courses')
-  listCourses() {
-    return this.questionsService.listCourses();
+  @Get('questions/catalog/courses')
+  listCourses(@Query() query: CourseLanguageQueryDto) {
+    return this.questionsService.listCourses(query.programming_language);
   }
 
-  @Get('courses/:id/chapters')
+  @Get('questions/catalog/courses/:id/chapters')
   listChapters(@Param('id') id: string) {
     return this.questionsService.listChapters(id);
   }

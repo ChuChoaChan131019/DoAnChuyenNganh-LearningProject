@@ -208,9 +208,10 @@ describe('C04 publication transaction (PostgreSQL)', () => {
             )
           ).rows[0];
           return {
+            language: 'csharp',
             lesson_id: lesson,
             archived_at: null,
-            revision: { ...current, test_cases: payload.test_cases },
+            revision: { ...current, programming_language: 'csharp', test_cases: payload.test_cases },
           };
         },
       } as never,

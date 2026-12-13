@@ -1,3 +1,4 @@
+import { requireRunnableExecutionLanguage } from '../../common/programming-language.js';
 import {
   Body,
   Controller,
@@ -64,15 +65,16 @@ export class LearnerCodeExercisesController {
     // Kiểm tra bài có tồn tại và đã xuất bản.
     // Tận dụng logic kiểm tra C06 đang có.
     const exercise = await this.service.findOne(exerciseId, req.user.id);
+    const language = requireRunnableExecutionLanguage(exercise.programming_language);
 
     // Chỉ gửi mã và stdin tới sandbox đúng ngôn ngữ của bài.
     // Không truy xuất test case ẩn.
     const result = await this.runner.run(
       dto.code,
       dto.stdin ?? '',
-      exercise.language,
+      language,
     );
-    await this.service.recordRun(exerciseId, req.user.id);
+    await this.service.recordRun(exerciseId, req.user.id, exercise.published_revision.id);
     return result;
   }
 
@@ -115,7 +117,7 @@ export class LearnerCodeExercisesController {
       'public',
       dto.revision_id,
     );
-    await this.service.recordRun(exerciseId, req.user.id);
+    await this.service.recordRun(exerciseId, req.user.id, result.revision_id);
     return result;
   }
 

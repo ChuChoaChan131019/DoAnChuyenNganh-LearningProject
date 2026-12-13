@@ -239,34 +239,11 @@ describe('CodeExercisesService', () => {
     ).rejects.toMatchObject({ status });
   });
 
-  it('copies hints, solution and both test types into a new draft without old IDs', async () => {
-    const { service, rpc } = setup([
-      { data: exercise },
-      { data: [draft] },
-      { data: testCases },
-    ]);
+  it('copies through a single locked database transaction without accepting a client payload', async () => {
+    const { service, rpc, from } = setup();
     await service.copy(exercise.id, author);
-    const args = rpc.mock.calls[0][1];
-    expect(args).toMatchObject({
-      p_actor_id: author.id,
-      p_exercise_id: null,
-      p_expected_version: 0,
-      p_payload: {
-        title: 'Draft title (bản sao)',
-        hint_1: draft.hint_1,
-        hint_2: draft.hint_2,
-        hint_3: draft.hint_3,
-        solution_code: draft.solution_code,
-        solution_explanation: draft.solution_explanation,
-      },
-    });
-    expect(args.p_payload.test_cases).toEqual(
-      testCases.map((t) => ({
-        input: t.input_text,
-        expected_output: t.expected_output,
-        is_public: t.is_public,
-      })),
-    );
+    expect(rpc).toHaveBeenCalledWith('copy_code_exercise_draft', {p_actor_id: author.id, p_exercise_id: exercise.id});
+    expect(from).not.toHaveBeenCalled();
   });
 
   it('archives without deleting the exercise or its revisions', async () => {
@@ -298,14 +275,11 @@ describe('CodeExercisesService', () => {
     expect(from).toHaveBeenCalledTimes(3);
   });
 
-  it('does not let a manager copy another author’s exercise', async () => {
-    const { service, from } = setup([
-      { data: { ...exercise, created_by: 'another-author' } },
-      { data: [draft] },
-      { data: testCases },
-    ]);
-    await expect(service.copy(exercise.id, author)).rejects.toMatchObject({ status: 403 });
-    expect(from).toHaveBeenCalledTimes(3);
+  it('maps atomic copy permission failures without retry', async () => {
+    const { service, rpc } = setup();
+    rpc.mockResolvedValue({data: null,error: {code:'42501',message:'Permission denied'}});
+    await expect(service.copy(exercise.id, author)).rejects.toMatchObject({status:403});
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it('rejects archiving an already archived exercise', async () => {

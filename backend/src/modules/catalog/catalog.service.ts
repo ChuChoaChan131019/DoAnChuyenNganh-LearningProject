@@ -1,3 +1,4 @@
+import { parseExecutionLanguage, parseProgrammingLanguage } from '../../common/programming-language.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -47,7 +48,15 @@ export class CatalogService {
     ) {
       throw new BadRequestException('Thông số phân trang không hợp lệ');
     }
+    if (kind === 'code') {
+      parseExecutionLanguage(filters.language ?? filters.programming_language);
+      if (filters.language !== undefined && filters.programming_language !== undefined && filters.language !== filters.programming_language) throw new BadRequestException('Bộ lọc ngôn ngữ mâu thuẫn.');
+      parseProgrammingLanguage(filters.course_programming_language);
+    } else parseProgrammingLanguage(filters.programming_language);
     const allowed = [
+      'programming_language',
+      'language',
+      'course_programming_language',
       'search',
       'course_id',
       'chapter_id',
@@ -75,7 +84,7 @@ export class CatalogService {
     // Scope is taken from the authenticated request, never from query parameters.
     const { data, error } = await this.supabase
       .getAdminClient()
-      .rpc('content_catalog_page', {
+      .rpc('content_catalog_page_languages', {
         p_kind: kind,
         p_actor_id: actor.id,
         p_filters: query,

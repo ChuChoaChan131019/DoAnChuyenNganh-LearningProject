@@ -31,7 +31,7 @@ describe('catalog API scope and validation', () => {
         scope: 'manager',
       },
     );
-    expect(rpc).toHaveBeenCalledWith('content_catalog_page', {
+    expect(rpc).toHaveBeenCalledWith('content_catalog_page_languages', {
       p_kind: 'courses',
       p_actor_id: 'real-user',
       p_page: 2,

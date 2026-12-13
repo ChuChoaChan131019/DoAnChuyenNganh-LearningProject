@@ -1,5 +1,7 @@
+import { parseExecutionLanguage, parseProgrammingLanguage } from '../../common/programming-language.js';
 import {
   Body,
+  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -39,8 +41,15 @@ export class CodeExercisesController {
     @Req() req: any,
     @Query('lesson_id') lessonId?: string,
     @Query('search') search?: string,
+    @Query('programming_language') language?: string,
+    @Query('language') executionLanguage?: string,
+    @Query('course_programming_language') courseLanguage?: string,
   ) {
-    return this.service.findAll(req.user, lessonId, search);
+    if (language !== undefined && executionLanguage !== undefined && language !== executionLanguage) {
+      throw new BadRequestException('Bộ lọc ngôn ngữ mâu thuẫn.');
+    }
+    return this.service.findAll(req.user, lessonId, search,
+      parseExecutionLanguage(executionLanguage ?? language), parseProgrammingLanguage(courseLanguage));
   }
 
   // GET /api/v1/code-exercises/:id
