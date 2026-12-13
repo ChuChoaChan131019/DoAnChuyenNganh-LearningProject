@@ -1,0 +1,34 @@
+simulation: question-authoring-fallback
+generated: "2026-12-11"
+purpose:
+  stands_in_for: Gemini generateContent model overload and successful structured output
+  unblocks: Verify bounded model fallback without provider credits or live content
+assumptions:
+  - id: overload-response
+    status: supported
+    claim: A Gemini model can return HTTP 503 with numeric code and symbolic UNAVAILABLE status.
+    reason: Observed in live provider probe and reproduced by local HTTP simulation.
+    verification: Primary fixture returned 503; service logged UNAVAILABLE and used healthy fallback.
+    source: providers.openapi.json; backend/src/modules/ai/ai-question-fallback.spec.ts
+    updated_at: "2026-12-11"
+  - id: output-contract
+    status: supported
+    claim: Caller consumes candidates content parts containing JSON questions and validates their structure.
+    reason: Service parser and successful live one-question generation agree with the fixture shape.
+    verification: Local HTTP run returned one valid question twice; all three requests mocked, none passed through.
+    source: backend/scripts/verify-question-model-fallback.mjs; backend/src/modules/ai/ai.service.ts
+    updated_at: "2026-12-11"
+  - id: model-uptime
+    status: unknown
+    claim: The configured live Gemini models remain available for future requests.
+    reason: A successful request is point-in-time evidence only.
+    verification: Gemini 3.5 flash lite generated one real question; no uptime guarantee was tested.
+    source: docs/ai-question-authoring-api.md
+    updated_at: "2026-12-11"
+fingerprints:
+  - id: local-fallback-verification
+    date: "2026-12-11"
+    commit: "8afa797 (dirty working tree with this fix)"
+    cli: "Postman 1.84.0"
+# Postman is signed out and this repository is unbound. No cloud owner search,
+# resource publication or workspace setup was needed for this local reproduction.

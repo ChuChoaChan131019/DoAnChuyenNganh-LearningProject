@@ -1,0 +1,16 @@
+version: 1
+id: a2a846c4-1f15-421f-a148-118f712fb79e
+name: question-gemini-fallback
+slug: question-gemini-fallback
+protocol: http
+origin: https://generativelanguage.googleapis.com
+interceptRequests: true
+port: 4500
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true
+generatedFrom:
+  type: spec
+  mode: static
+  path: ../providers.openapi.json

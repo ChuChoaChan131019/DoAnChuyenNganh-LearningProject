@@ -996,8 +996,15 @@ export const questionApi = {
   listCourses: (): Promise<CourseOption[]> =>
     request<CourseOption[]>("/api/v1/courses"),
   listChapters: (courseId: string): Promise<ChapterOption[]> =>
-    request<ChapterOption[]>(
+    request<Array<Omit<ChapterOption, "course_id"> & { course_id?: string }>>(
       `/api/v1/courses/${encodeURIComponent(String(courseId))}/chapters`,
+    ).then((chapters) =>
+      // The course-scoped content endpoint omits the parent ID. Keep explicit
+      // parent IDs when supplied so a mismatched chapter still fails validation.
+      chapters.map((chapter) => ({
+        ...chapter,
+        course_id: chapter.course_id ?? String(courseId),
+      })),
     ),
   listLessons: (courseId: string, chapterId: string): Promise<LessonOption[]> =>
     request<LessonOption[]>(

@@ -1,10 +1,46 @@
 # API tạo câu hỏi AI cho Content Manager
 
+## Đồng bộ công bố trực tiếp ngày 11/12/2026
+
+Luồng hiện hành: lưu bản nháp → Công bố, tương tự bài học. Không bắt buộc thao tác Gửi duyệt riêng. Màn soạn/sửa lưu nội dung rồi công bố với ID/version mới nhất; nếu công bố thất bại, giữ ID/version đã lưu để lần bấm lại không tạo trùng câu. Trang duyệt cho công bố draft chưa gửi duyệt. Quy trình gửi duyệt trong các ghi nhận tháng 11 bên dưới là lịch sử; endpoint submit vẫn tồn tại để tương thích.
+
+Database phải áp dụng `database/migrations/20261125130000_allow_direct_question_approval.sql`. Migration này thay hàm `transition_shared_question_with_history`, bỏ điều kiện phải có `submitted_for_review_at` trước approve/reject, vẫn kiểm tra vai trò, version, trạng thái draft và ghi lịch sử trong transaction. Không sửa backend để tự gửi duyệt nhằm lách database cũ.
+
+Script `scripts/verify-question-direct-publication.mjs` kiểm tra trên Chrome với API giả lập: câu đã lưu, câu mới và công bố lại sau lỗi; xác nhận lưu trước công bố, version đúng, không gọi submit-review và không tạo trùng khi retry. Hỗ trợ `PLAYWRIGHT_MODULE`, `CHROME_PATH`, `AUTHORING_UI_URL` (mặc định localhost:3000). Đây không phải bằng chứng migration đã chạy trên Supabase.
+
+Kiểm chứng lần này: 18 test trong 3 file (SQL PGlite, editor và service) qua; cả 3 ca Chrome và lint hai màn qua. Máy chưa cấu hình DATABASE_URL, SUPABASE_DB_URL hoặc SUPABASE_ACCESS_TOKEN và phiên này không có công cụ SQL Supabase. Vì vậy chưa đọc được định nghĩa hàm live, chưa xác nhận hay áp dụng migration trên Supabase thật. Hoàn tất triển khai bằng cách mở đúng project Supabase của backend → SQL Editor → chạy toàn bộ migration công bố trực tiếp ở trên → tải lại editor và công bố câu cần kiểm tra. Không cần migration mới để khôi phục nút Công bố.
+
+## Cấu hình và kiểm chứng ngày 11/12/2026
+
+Lần khắc phục này: model `gemini-3.1-flash-lite` trả 503, OpenAI hết credit và Hugging Face trả 402. Đã kiểm chứng `gemini-3.5-flash-lite` sinh thành công một câu `single_choice/easy` từ bài học Supabase thật, qua service và kiểm tra đầu ra, không lưu câu hỏi. Lần xác nhận với cấu hình mới mất 2.251 ms, không có cảnh báo. Đây là kiểm chứng service, chưa phải toàn luồng trình duyệt có đăng nhập.
+
+Cấu hình riêng trong `backend/.env` (không commit khóa hoặc file môi trường):
+
+```dotenv
+AI_QUESTION_MODEL=gemini-3.5-flash-lite
+AI_QUESTION_GEMINI_FALLBACK_MODELS=gemini-3.5-flash
+AI_QUESTION_PROVIDER_TIMEOUT_MS=30000
+AI_QUESTION_TOTAL_TIMEOUT_MS=60000
+```
+
+Khởi động lại backend sau khi đổi `.env`. Model dự phòng chỉ được dùng khi model trước không trả câu hỏi hợp lệ. Danh sách được chuẩn hóa, bỏ trùng và chỉ nhận tối đa một model Gemini dự phòng. Cooldown tính riêng theo model Gemini; OpenAI vẫn có cooldown riêng. Mỗi lần gọi bị chặn ở tối đa 45 giây và ngân sách tổng tối đa 90 giây dù cấu hình lớn hơn. Không có cấu hình dự phòng thì vẫn tối đa hai lần gọi như trước. Log ghi tên model và loại lỗi, không ghi khóa hay nội dung bài học. Thông số model cần được kiểm chứng lại khi nhà cung cấp thay đổi khả dụng; kết quả thành công không bảo đảm luôn sẵn sàng.
+
+Kiểm tra hồi quy: 97 test trong 9 file AI qua; build backend qua. Đã chạy thêm HTTP thật qua proxy Postman cục bộ với dữ liệu giả lập: `busy-model` trả 503, `healthy-model` trả JSON hợp lệ; request kế tiếp bỏ qua model đang cooldown. Tổng ba request được mock, không request nào đi qua Internet. Chạy lại từ thư mục gốc sau khi build backend (script dùng package `undici`):
+
+```powershell
+postman simulation run postman/simulations/question-authoring/fallback.sim.yaml --proxy --proxy-port 7002 --no-history
+# Trong terminal thứ hai, chỉ đặt proxy cho script kiểm thử:
+$env:QUESTION_TEST_PROXY='http://127.0.0.1:7002'
+node backend/scripts/verify-question-model-fallback.mjs
+```
+
+Script chỉ dùng khóa giả lập, không đọc `.env`; cấu hình TLS phục vụ chứng chỉ proxy chỉ nằm trong script kiểm thử. Các phần ghi nhận nghiệm thu tháng 11 bên dưới là lịch sử, không thay thế kết quả và giới hạn của lần kiểm tra này.
+
 ## Luồng
 
 Content Manager chọn khóa học; có thể chọn thêm chương và bài học để thu hẹp phạm vi, sau đó gọi API sinh đề xuất. API sinh chỉ đọc nội dung bài học và không ghi ngân hàng. Người biên soạn có thể sửa, bỏ hoặc tạo lại từng đề xuất; chỉ khi bấm lưu thì câu hỏi mới được ghi thành `draft` dùng chung.
 
-Lưu nháp và gửi duyệt là hai thao tác độc lập. Gửi duyệt không tự chuyển câu hỏi thành `approved`, kể cả với `admin`. Quyết định duyệt/trả lại thực hiện tại `/content-manager/questions/review`.
+Lưu nháp và Công bố là hai thao tác độc lập. Có thể công bố trực tiếp trong editor hoặc tại `/content-manager/questions/review`; không yêu cầu gửi duyệt trước khi đã áp dụng migration công bố trực tiếp.
 
 ## Endpoint
 
@@ -80,7 +116,7 @@ Validator được dùng ở luồng sinh, lưu, sửa và duyệt. Chỉ câu `
 
 Áp dụng migration `20261115090000_ai_question_authoring_drafts.sql` trước backend. Migration `20261115093000_ai_question_history.sql` bổ sung `version`, thời điểm gửi duyệt, metadata và lịch sử append-only; áp dụng trước khi bật optimistic version/review history.
 
-Rate limit sinh AI hiện nằm trong bộ nhớ của một instance: tối đa một request đang chạy trên mỗi tài khoản, tối đa hai request toàn tiến trình và ba request mỗi phút mỗi tài khoản. Mỗi provider có timeout 20 giây, tối đa hai lần gọi upstream cho một yêu cầu. Không retry tự động từ frontend.
+Rate limit sinh AI hiện nằm trong bộ nhớ của một instance: tối đa một request đang chạy trên mỗi tài khoản, tối đa hai request toàn tiến trình và ba request mỗi phút mỗi tài khoản. Mặc định mỗi lần gọi có timeout 20 giây, ngân sách tổng 45 giây và tối đa hai lần gọi upstream. Khi cấu hình thêm model Gemini dự phòng, tối đa ba lần gọi (hai model Gemini và OpenAI), vẫn trong ngân sách tổng. Không retry tự động từ frontend.
 
 Các cảnh báo gần trùng/lệch bài chuyên môn vẫn là heuristic; người biên soạn phải kiểm tra nội dung và đáp án trước khi duyệt.
 

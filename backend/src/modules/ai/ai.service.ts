@@ -669,15 +669,27 @@ ${courseContext.slice(0, 20_000)}
 
     const parseQuestions = (rawText: string): GeneratedPracticeQuestion[] => {
       const parsed = GeneratedPracticeResponseSchema.safeParse(
-        JSON.parse(rawText),
+        JSON.parse(
+          rawText
+            .trim()
+            .replace(/^```(?:json)?\s*/i, '')
+            .replace(/\s*```$/, ''),
+        ),
       );
       if (!parsed.success || parsed.data.questions.length !== safeCount) {
-        throw new Error('AI returned invalid practice questions');
+        throw new AuthoringOutputError(
+          parsed.success ? 'count_mismatch' : 'invalid_schema',
+        );
       }
       for (const question of parsed.data.questions) {
+        if (
+          requestedDifficulty !== 'mixed' &&
+          question.difficulty !== requestedDifficulty
+        )
+          throw new AuthoringOutputError('type_or_difficulty_mismatch');
         const validationErrors = getQuestionValidationErrors(question);
         if (validationErrors.length > 0)
-          throw new Error(validationErrors.join('; '));
+          throw new AuthoringOutputError('invalid_options');
       }
       return parsed.data.questions.map((question) => ({
         ...question,
@@ -688,21 +700,57 @@ ${courseContext.slice(0, 20_000)}
       }));
     };
 
+    const responseSchema = JSON.parse(
+      JSON.stringify(OPENAI_PRACTICE_RESPONSE_SCHEMA),
+    );
+    responseSchema.properties.questions.minItems = safeCount;
+    responseSchema.properties.questions.maxItems = safeCount;
+    if (requestedDifficulty !== 'mixed') {
+      responseSchema.properties.questions.items.properties.difficulty.enum = [
+        requestedDifficulty,
+      ];
+    }
+    const primaryModel =
+      this.configService.get<string>('AI_PRACTICE_MODEL') ||
+      this.configService.get<string>('AI_QUESTION_MODEL') ||
+      'gemini-flash-latest';
+    const fallbackModels =
+      this.configService.get<string>('AI_PRACTICE_GEMINI_FALLBACK_MODELS') ||
+      '';
+    const models = [
+      ...new Set(
+        [primaryModel, ...fallbackModels.split(',')]
+          .map((model) => model.trim().replace(/^models\//, ''))
+          .filter((model) => /^[a-zA-Z0-9._-]{1,120}$/.test(model)),
+      ),
+    ].slice(0, 2);
+    const deadline = Date.now() + 60_000;
+    const timeout = () =>
+      AbortSignal.timeout(Math.max(1, Math.min(30_000, deadline - Date.now())));
+    const logFailure = (provider: string, error: unknown) => {
+      const reason =
+        error instanceof AuthoringOutputError
+          ? error.outputCode
+          : error instanceof SyntaxError
+            ? 'invalid_json'
+            : error instanceof Error &&
+                ['TimeoutError', 'AbortError'].includes(error.name)
+              ? 'timeout'
+              : 'unavailable';
+      this.logger.warn(`Practice provider=${provider} failure=${reason}`);
+    };
+
     // 1. Thử Google Gemini (Miễn phí)
     if (this.isGeminiConfigured()) {
-      const geminiModels = [
-        'gemini-flash-latest',
-        'gemini-flash-lite-latest',
-        'gemini-pro-latest',
-      ];
-      for (const modelName of geminiModels) {
+      for (const modelName of models) {
+        if (Date.now() >= deadline) break;
         try {
           this.logger.log(`🤖 Trying Gemini model: ${modelName}...`);
           const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
             {
               method: 'POST',
-              signal: AbortSignal.timeout(30_000),
+              signal: timeout(),
               headers: {
                 'Content-Type': 'application/json',
                 'x-goog-api-key': this.geminiApiKey,
@@ -719,7 +767,8 @@ ${courseContext.slice(0, 20_000)}
                 ],
                 generationConfig: {
                   temperature: 0.4,
-                  maxOutputTokens: 6000,
+                  maxOutputTokens: Math.min(14_000, 2000 + safeCount * 1000),
+                  responseJsonSchema: responseSchema,
                   responseMimeType: 'application/json',
                 },
               }),
@@ -728,8 +777,16 @@ ${courseContext.slice(0, 20_000)}
 
           if (response.ok) {
             const data = (await response.json()) as any;
-            const rawText: string =
-              data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const candidate = data?.candidates?.[0];
+            if (candidate?.finishReason && candidate.finishReason !== 'STOP') {
+              throw new AuthoringOutputError('incomplete_output');
+            }
+            const parts: Array<{ text?: string; thought?: boolean }> =
+              candidate?.content?.parts ?? [];
+            const rawText = parts
+              .filter((part) => !part.thought && typeof part.text === 'string')
+              .map((part) => part.text)
+              .join('');
             const questions = parseQuestions(rawText.trim());
             this.logger.log(
               `✅ Gemini [${modelName}] generated ${questions.length} questions successfully`,
@@ -746,30 +803,30 @@ ${courseContext.slice(0, 20_000)}
             );
             if (response.status !== 404) continue;
           }
-        } catch (e) {
-          this.logger.warn(
-            `Gemini [${modelName}] returned invalid practice questions`,
-          );
+        } catch (error) {
+          logFailure(`gemini model=${modelName}`, error);
           continue;
         }
       }
     }
 
     // 2. Thử OpenAI nếu có credit
-    if (this.isOpenAiConfigured()) {
+    if (this.isOpenAiConfigured() && Date.now() < deadline) {
       try {
         this.logger.log('🤖 Trying OpenAI API...');
         const response = await fetch(
           'https://api.openai.com/v1/chat/completions',
           {
             method: 'POST',
-            signal: AbortSignal.timeout(30_000),
+            signal: timeout(),
             headers: {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${this.openAiApiKey}`,
             },
             body: JSON.stringify({
-              model: 'gpt-4o-mini',
+              model:
+                this.configService.get<string>('AI_PRACTICE_OPENAI_MODEL') ||
+                'gpt-4o-mini',
               messages: [
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: userRequest },
@@ -780,7 +837,7 @@ ${courseContext.slice(0, 20_000)}
                 json_schema: {
                   name: 'practice_questions',
                   strict: true,
-                  schema: OPENAI_PRACTICE_RESPONSE_SCHEMA,
+                  schema: responseSchema,
                 },
               },
             }),
@@ -800,8 +857,8 @@ ${courseContext.slice(0, 20_000)}
             `OpenAI practice generation unavailable (${response.status})`,
           );
         }
-      } catch (e) {
-        this.logger.warn('OpenAI returned invalid practice questions');
+      } catch (error) {
+        logFailure('openai', error);
       }
     }
 
@@ -1213,7 +1270,10 @@ ${boundedContext}
         error?: { code?: string; type?: string; status?: string };
       };
       const value =
-        body.error?.code || body.error?.type || body.error?.status || '';
+        (typeof body.error?.code === 'string' ? body.error.code : '') ||
+        body.error?.status ||
+        body.error?.type ||
+        '';
       code =
         typeof value === 'string' && /^[a-zA-Z0-9_]{1,80}$/.test(value)
           ? value
@@ -1354,9 +1414,44 @@ ${boundedContext}
       },
     };
 
+    // One primary and at most one explicit Gemini fallback. A busy model must
+    // not disable healthy models belonging to the same provider.
+    const primaryModel =
+      this.configService.get<string>('AI_QUESTION_MODEL')?.trim() ||
+      'gemini-flash-latest';
+    const configuredFallbacks = (
+      this.configService.get<string>('AI_QUESTION_GEMINI_FALLBACK_MODELS') || ''
+    ).split(',');
+    const geminiModels = [
+      ...new Set(
+        [primaryModel, ...configuredFallbacks]
+          .map((model) => model.trim().replace(/^models\//, ''))
+          .filter((model) => /^[a-zA-Z0-9._-]{1,120}$/.test(model)),
+      ),
+    ].slice(0, 2);
+    const openAiModel =
+      this.configService.get<string>('AI_QUESTION_OPENAI_MODEL')?.trim() ||
+      'gpt-4o-mini';
+    const duration = (key: string, fallback: number, maximum: number) => {
+      const value = Number(this.configService.get(key));
+      return Number.isFinite(value) && value >= 1000
+        ? Math.min(Math.floor(value), maximum)
+        : fallback;
+    };
+    const providerTimeout = duration(
+      'AI_QUESTION_PROVIDER_TIMEOUT_MS',
+      20_000,
+      45_000,
+    );
+    const deadline =
+      Date.now() + duration('AI_QUESTION_TOTAL_TIMEOUT_MS', 45_000, 90_000);
+    const maximumAttempts = geminiModels.length > 1 ? 3 : 2;
     const failures = new Set<AuthoringProviderFailure>();
     for (const [provider, configured] of [
-      ['gemini', this.isGeminiConfigured()],
+      ...geminiModels.map(
+        (model) =>
+          [`gemini model=${model}`, this.isGeminiConfigured()] as const,
+      ),
       ['openai', this.isOpenAiConfigured()],
     ] as const) {
       const cooldown = this.authoringCooldowns.get(provider);
@@ -1365,75 +1460,85 @@ ${boundedContext}
     }
 
     let providerAttempts = 0;
-    if (
-      this.isGeminiConfigured() &&
-      providerAttempts < 2 &&
-      !this.isAuthoringCoolingDown('gemini')
-    ) {
-      providerAttempts += 1;
-      try {
-        const model =
-          this.configService.get<string>('AI_QUESTION_MODEL') ||
-          'gemini-flash-latest';
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-          {
-            method: 'POST',
-            signal: AbortSignal.timeout(20_000),
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': this.geminiApiKey,
-            },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.25,
-                maxOutputTokens: Math.min(8_000, 900 + count * 750),
-                responseMimeType: 'application/json',
-                responseJsonSchema: responseSchema,
+    for (const model of geminiModels) {
+      const provider = `gemini model=${model}`;
+      if (
+        this.isGeminiConfigured() &&
+        providerAttempts < maximumAttempts &&
+        Date.now() < deadline &&
+        !this.isAuthoringCoolingDown(provider)
+      ) {
+        providerAttempts += 1;
+        try {
+          this.logger.log(
+            `Authoring provider=gemini model=${model} attempt=${providerAttempts}`,
+          );
+          const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+            {
+              method: 'POST',
+              signal: AbortSignal.timeout(
+                Math.max(1, Math.min(providerTimeout, deadline - Date.now())),
+              ),
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': this.geminiApiKey,
               },
-            }),
-          },
-        );
-        if (response.ok) {
-          const data = (await response.json()) as any;
-          const candidate = data?.candidates?.[0];
-          if (candidate?.finishReason && candidate.finishReason !== 'STOP')
-            throw new AuthoringOutputError('incomplete_output');
-          const parts: Array<{ text?: string; thought?: boolean }> =
-            candidate?.content?.parts ?? [];
-          const finalText = parts
-            .filter((part) => !part.thought && typeof part.text === 'string')
-            .map((part) => part.text)
-            .join('');
-          return parse(finalText);
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                  temperature: 0.25,
+                  maxOutputTokens: Math.min(8_000, 900 + count * 750),
+                  responseMimeType: 'application/json',
+                  responseJsonSchema: responseSchema,
+                },
+              }),
+            },
+          );
+          if (response.ok) {
+            const data = (await response.json()) as any;
+            const candidate = data?.candidates?.[0];
+            if (candidate?.finishReason && candidate.finishReason !== 'STOP')
+              throw new AuthoringOutputError('incomplete_output');
+            const parts: Array<{ text?: string; thought?: boolean }> =
+              candidate?.content?.parts ?? [];
+            const finalText = parts
+              .filter((part) => !part.thought && typeof part.text === 'string')
+              .map((part) => part.text)
+              .join('');
+            return parse(finalText);
+          }
+          failures.add(await this.recordAuthoringFailure(provider, response));
+        } catch (error) {
+          failures.add(this.recordAuthoringException(provider, error));
         }
-        failures.add(await this.recordAuthoringFailure('gemini', response));
-      } catch (error) {
-        failures.add(this.recordAuthoringException('gemini', error));
       }
     }
 
     if (
       this.isOpenAiConfigured() &&
-      providerAttempts < 2 &&
+      providerAttempts < maximumAttempts &&
+      Date.now() < deadline &&
       !this.isAuthoringCoolingDown('openai')
     ) {
       providerAttempts += 1;
       try {
+        this.logger.log(
+          `Authoring provider=openai model=${openAiModel} attempt=${providerAttempts}`,
+        );
         const response = await fetch(
           'https://api.openai.com/v1/chat/completions',
           {
             method: 'POST',
-            signal: AbortSignal.timeout(20_000),
+            signal: AbortSignal.timeout(
+              Math.max(1, Math.min(providerTimeout, deadline - Date.now())),
+            ),
             headers: {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${this.openAiApiKey}`,
             },
             body: JSON.stringify({
-              model:
-                this.configService.get<string>('AI_QUESTION_OPENAI_MODEL') ||
-                'gpt-4o-mini',
+              model: openAiModel,
               messages: [
                 {
                   role: 'system',
