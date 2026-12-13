@@ -9,6 +9,8 @@ import { CodeExercisesService } from './code-exercises.service.js';
 import { LearnerCodeExercisesController } from './learner-code-exercises.controller.js';
 import { LearnerCodeExercisesService } from './learner-code-exercises.service.js';
 import { CsharpRunnerService } from './csharp-runner.service.js';
+import { JavascriptRunnerService } from './javascript-runner.service.js';
+import { CodeRunnerService } from './code-runner.service.js';
 import { CodeExercisePublishService } from './code-exercise-publish.service.js';
 import { CodeExerciseGradingService } from './code-exercise-grading.service.js';
 
@@ -19,6 +21,8 @@ import { CodeExerciseGradingService } from './code-exercise-grading.service.js';
     CodeExercisesService,
     LearnerCodeExercisesService,
     CsharpRunnerService,
+    JavascriptRunnerService,
+    CodeRunnerService,
     JwtAuthGuard,
     RolesGuard,
     CodeExercisePublishService,

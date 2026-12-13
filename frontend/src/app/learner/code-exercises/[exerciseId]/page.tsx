@@ -16,6 +16,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { codeLanguageInfo } from "@/lib/code-language";
 import { CodeEditor } from "@/components/learner/code-exercises/code-editor";
 import { PublicExamples } from "@/components/learner/code-exercises/public-examples";
 import {
@@ -25,7 +26,7 @@ import {
 import { ApiClientError, codeExerciseApi } from "@/lib/api";
 import type { LearnerCodeExerciseDetail } from "@/types/code-exercise";
 import type {
-  CsharpRunResponse,
+  CodeRunResponse,
   CodeGradeResponse,
   SubmitCodeResponse,
 } from "@/types/code-exercise";
@@ -51,7 +52,7 @@ export default function CodeExerciseDetailPage() {
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [stdin, setStdin] = useState("");
   const [running, setRunning] = useState(false);
-  const [runResult, setRunResult] = useState<CsharpRunResponse | null>(null);
+  const [runResult, setRunResult] = useState<CodeRunResponse | null>(null);
   const [runError, setRunError] = useState("");
   const [grading, setGrading] = useState(false);
   const [gradeResult, setGradeResult] = useState<CodeGradeResponse | null>(
@@ -69,6 +70,7 @@ export default function CodeExerciseDetailPage() {
   const savingRef = useRef(false);
   const queuedRef = useRef(false);
   const persistRef = useRef<() => Promise<void>>(async () => undefined);
+  const language = codeLanguageInfo(exercise?.language);
 
   const loadExercise = useCallback(async () => {
     if (!exerciseId) return;
@@ -201,7 +203,7 @@ export default function CodeExerciseDetailPage() {
 
   const gradeErrorMessage = (requestError: unknown, fallback: string) => {
     if (requestError instanceof ApiClientError && requestError.status === 503) {
-      return "Dịch vụ chạy C# đang tạm ngừng. Vui lòng thử lại sau.";
+      return `Dịch vụ chạy ${language.label} đang tạm ngừng. Vui lòng thử lại sau.`;
     }
     if (requestError instanceof ApiClientError && requestError.status === 429) {
       return "Hệ thống đang xử lý nhiều lượt chạy. Hãy thử lại sau.";
@@ -227,7 +229,7 @@ export default function CodeExerciseDetailPage() {
       setRunError(
         requestError instanceof Error
           ? requestError.message
-          : "Không thể chạy mã C#.",
+          : `Không thể chạy mã ${language.label}.`,
       );
     } finally {
       setRunning(false);
@@ -544,12 +546,16 @@ export default function CodeExerciseDetailPage() {
           </section>
         </aside>
         <main className="min-w-0 space-y-4">
-          {/* Trình soạn thảo C# hiện có */}
+          {/* Trình soạn thảo theo ngôn ngữ của bài */}
           <CodeEditor
+            fileName={language.fileName}
+            languageLabel={language.label}
             value={code}
             onChange={changeCode}
             disabled={saveState === "conflict" || grading || running}
           />
+
+          <p className="px-1 text-xs text-slate-500">{language.stdinHint}</p>
 
           {/* Khu vực nhập dữ liệu */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -574,7 +580,7 @@ export default function CodeExerciseDetailPage() {
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500">
-                Giới hạn chạy 3 giây, RAM 512 MB.
+                Giới hạn chạy 3 giây, RAM {language.memoryLimit}.
               </p>
 
               <button
@@ -615,7 +621,7 @@ export default function CodeExerciseDetailPage() {
                   {runResult.status === "success"
                     ? "Chạy thành công"
                     : runResult.status === "compile_error"
-                      ? "Lỗi biên dịch"
+                      ? language.compileErrorLabel
                       : runResult.status === "runtime_error"
                         ? "Lỗi khi chạy"
                         : runResult.status === "time_limit"
@@ -631,7 +637,7 @@ export default function CodeExerciseDetailPage() {
               {running && (
                 <p className="flex items-center gap-2 text-amber-300">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang biên dịch và thực thi C#...
+                  {language.runningMessage}
                 </p>
               )}
 
@@ -685,7 +691,7 @@ export default function CodeExerciseDetailPage() {
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>
               <h2 className="text-base font-black text-[#0f3741]">
-                Kiểm tra và chấm mã C#
+                Kiểm tra và chấm mã {language.label}
               </h2>
 
               <p className="mt-1 text-xs text-slate-500">

@@ -70,8 +70,25 @@ describe('C04 reference solution validation and publication', () => {
     expect(result.can_publish).toBe(true);
     expect(result.cases.map((item) => item.is_public)).toEqual([true, false]);
     expect(run.mock.calls).toEqual(
-      revision.test_cases.map((test) => [revision.solution_code, test.input]),
+      revision.test_cases.map((test) => [
+        revision.solution_code,
+        test.input,
+        'csharp',
+      ]),
     );
+  });
+
+  it('validates the reference solution in the exercise language', async () => {
+    const { service, run, findOne, detail } = setup();
+    findOne.mockResolvedValue({
+      ...structuredClone(detail),
+      language: 'javascript',
+    } as never);
+    await service.validate('exercise-1', actor, 1);
+    expect(run.mock.calls.map((call: unknown[]) => call[2])).toEqual([
+      'javascript',
+      'javascript',
+    ]);
   });
 
   it.each(['3\r\n', '3\r', '3 \t\n\n', '3'])(

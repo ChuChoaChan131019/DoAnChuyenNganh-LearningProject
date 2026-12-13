@@ -15,6 +15,7 @@ import {
 } from './code-exercise-cursor.js';
 import { ListLearnerCodeExercisesDto } from './dto/list-learner-code-exercises.dto.js';
 import { SaveLearnerCodeDto } from './dto/save-learner-code.dto.js';
+import type { CodeLanguage } from './code-runner.service.js';
 
 type DbError = {
   code?: string;
@@ -128,7 +129,7 @@ export class LearnerCodeExercisesService {
     const supabase = this.supabaseService.getClient();
     const { data: exercise, error: exerciseError } = await supabase
       .from('code_exercises')
-      .select('id, lesson_id, published_revision_id, archived_at')
+      .select('id, lesson_id, language, published_revision_id, archived_at')
       .eq('id', exerciseId)
       .is('archived_at', null)
       .maybeSingle();
@@ -242,6 +243,8 @@ export class LearnerCodeExercisesService {
 
     return {
       id: exercise.id,
+      // Dữ liệu cũ (trước migration) không có cột này: mặc định C#.
+      language: (exercise.language ?? 'csharp') as CodeLanguage,
       title: revision.title,
       objective: revision.objective,
       description: revision.description,

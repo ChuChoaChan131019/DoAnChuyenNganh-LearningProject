@@ -1,3 +1,5 @@
+import type { CodeLanguage } from '@/lib/code-language';
+
 export type CodeDifficulty = 'easy' | 'medium' | 'hard';
 
 export type AuthorTestCase = {
@@ -8,6 +10,7 @@ export type AuthorTestCase = {
 
 export type CodeExercisePayload = {
   lesson_id: string;
+  language: CodeLanguage;
   title: string;
   difficulty: CodeDifficulty;
   objective: string;
@@ -27,6 +30,7 @@ export type CodeExerciseListItem = {
   id: string;
   can_edit: boolean;
   lesson_id: string;
+  language?: CodeLanguage;
   title: string;
   difficulty: CodeDifficulty;
   status: "draft" | "published";
@@ -41,9 +45,10 @@ export type CodeExerciseDetail = {
   id: string;
   can_edit: boolean;
   lesson_id: string;
+  language?: CodeLanguage;
   archived_at: string | null;
   published_revision_id: string | null;
-  revision: Omit<CodeExercisePayload, "lesson_id" | "test_cases"> & {
+  revision: Omit<CodeExercisePayload, "lesson_id" | "language" | "test_cases"> & {
     id: string;
     exercise_id: string;
     revision_no: number;

@@ -38,3 +38,20 @@ Remove-Item Env:RUN_CSHARP_DOCKER_TESTS
 ```
 
 Các ca Docker gồm stdin nhiều dòng, UTF-8 bị chia byte, compile/runtime error, vòng lặp vô hạn, OOM managed/native, output flood, chặn mạng/ghi root, filesystem mới và giới hạn đồng thời. Bộ test này mặc định được bỏ qua để test thường không phụ thuộc Docker.
+
+## JavaScript (Node.js)
+
+Mỗi bài thực hành có cột `code_exercises.language` (`csharp` hoặc `javascript`, mặc định `csharp`; migration `20261213090000_code_exercise_language.sql`). Ngôn ngữ chọn khi soạn bài và chỉ đổi được trước lần xuất bản đầu tiên, vì sau đó học viên có thể đã lưu mã theo ngôn ngữ cũ. Endpoint chạy mã, chạy thử, chấm, nộp bài và kiểm tra lời giải đều lấy ngôn ngữ từ bài trên server (`CodeRunnerService`), không lấy từ trình duyệt.
+
+- Image `node:22-bookworm-slim`, cần tải sẵn: `docker pull node:22-bookworm-slim`.
+- Dùng chung sandbox với C# (`DockerCodeRunner`): cùng các cờ cách ly, giới hạn mã nguồn/stdin/output, thời gian chạy 3 giây và tổng 30 giây. RAM 256 MiB, heap V8 tối đa 192 MiB.
+- `node --check` chạy trước, lỗi cú pháp trả về `compile_error`. Heap V8 cạn được nhận diện là `resource_limit`.
+- Học viên đọc stdin bằng `require('fs').readFileSync(0, 'utf8')`. Hỗ trợ cả cú pháp `import`.
+- Mỗi runner có giới hạn hai lượt đồng thời riêng, nên một tiến trình backend chạy tối đa bốn container cùng lúc.
+
+```powershell
+npm test --workspace backend -- src/modules/code-exercises/javascript-runner.service.spec.ts src/modules/code-exercises/code-exercise-language.database.spec.ts
+$env:RUN_JAVASCRIPT_DOCKER_TESTS = '1'
+npm test --workspace backend -- src/modules/code-exercises/javascript-runner.integration.spec.ts
+Remove-Item Env:RUN_JAVASCRIPT_DOCKER_TESTS
+```

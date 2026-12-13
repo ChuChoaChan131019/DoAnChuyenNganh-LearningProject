@@ -25,7 +25,7 @@ export function LessonCodeExercises({ lessonId }: { lessonId: string }) {
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0f3741] text-white"><Code2 className="h-5 w-5" /></div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-[#0f3741]">Thực hành C# cho bài học này</h2>
+          <h2 className="text-base font-bold text-[#0f3741]">Thực hành lập trình cho bài học này</h2>
           <p className="mt-1 text-sm text-slate-600">Viết mã và hệ thống sẽ khôi phục phần bạn đã lưu khi quay lại.</p>
         </div>
       </div>

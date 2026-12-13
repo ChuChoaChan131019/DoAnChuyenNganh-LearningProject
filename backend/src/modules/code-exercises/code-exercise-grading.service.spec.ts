@@ -32,8 +32,9 @@ function execution(stdout: string, status = 'success') {
   };
 }
 
-function setup() {
+function setup(language = 'csharp') {
   const detail = {
+    language,
     published_revision: {
       id: 'revision-1',
       revision_no: 1,
@@ -71,7 +72,24 @@ function setup() {
   };
 }
 
-describe('C05 - Chấm bài thực hành C#', () => {
+describe('C05 - Chấm bài thực hành', () => {
+  it('chạy mã bằng ngôn ngữ của bài trên server', async () => {
+    const { service, run } = setup('javascript');
+
+    await service.grade(
+      exerciseId,
+      learnerId,
+      'console.log(5);',
+      'all',
+      'revision-1',
+    );
+
+    expect(run.mock.calls.map((call: unknown[]) => call[2])).toEqual([
+      'javascript',
+      'javascript',
+    ]);
+  });
+
   it('chuẩn hóa kết quả theo quy ước', () => {
     expect(codeOutputMatches('30\r\n', '30\n')).toBe(true);
     expect(codeOutputMatches('Hello   \n', 'Hello')).toBe(true);
@@ -91,7 +109,11 @@ describe('C05 - Chấm bài thực hành C#', () => {
     );
 
     expect(run).toHaveBeenCalledTimes(1);
-    expect(run).toHaveBeenCalledWith('Console.WriteLine(5);', '2\n3\n');
+    expect(run).toHaveBeenCalledWith(
+      'Console.WriteLine(5);',
+      '2\n3\n',
+      'csharp',
+    );
 
     expect(result.total_cases).toBe(1);
     expect(result.passed_cases).toBe(1);
