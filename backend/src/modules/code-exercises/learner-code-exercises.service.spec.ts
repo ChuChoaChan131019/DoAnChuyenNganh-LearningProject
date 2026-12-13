@@ -60,7 +60,7 @@ describe('LearnerCodeExercisesService', () => {
     });
     expect(page.next_cursor).toEqual(expect.any(String));
     expect(rpc).toHaveBeenCalledWith(
-      'list_learner_code_exercises',
+      'list_learner_code_exercises_languages',
       expect.objectContaining({ p_actor_id: learnerId, p_limit: 2 }),
     );
   });
@@ -71,6 +71,7 @@ describe('LearnerCodeExercisesService', () => {
         data: {
           id: exerciseId,
           lesson_id: 'lesson',
+          language: 'csharp',
           published_revision_id: revisionId,
           archived_at: null,
         },
@@ -78,6 +79,7 @@ describe('LearnerCodeExercisesService', () => {
       {
         data: {
           id: revisionId,
+          programming_language: 'csharp',
           revision_no: 1,
           title: 'Tính tổng',
           objective: 'Luyện tập',
@@ -95,12 +97,14 @@ describe('LearnerCodeExercisesService', () => {
       { data: { id: 'chapter', title: 'Biến', course_id: 'course' } },
       { data: { id: 'course', title: 'C# cơ bản', slug: 'csharp-co-ban' } },
       {
-        data: [{
-          id: 'case',
-          input_text: '2\n3\n',
-          expected_output: '5\n',
-          order_index: 1,
-        }],
+        data: [
+          {
+            id: 'case',
+            input_text: '2\n3\n',
+            expected_output: '5\n',
+            order_index: 1,
+          },
+        ],
       },
       {
         data: {
@@ -130,7 +134,10 @@ describe('LearnerCodeExercisesService', () => {
     const revisionSelect = builders[1].select.mock.calls[0][0] as string;
     expect(revisionSelect).not.toContain('solution_code');
     // Gợi ý chỉ được trả khi học sinh đã tự mở.
-    expect(detail.progress).toMatchObject({ run_count: 4, highest_hint_level: 1 });
+    expect(detail.progress).toMatchObject({
+      run_count: 4,
+      highest_hint_level: 1,
+    });
     expect(detail.hints.opened).toEqual([{ level: 1, hint: 'HINT_ONE' }]);
     expect(JSON.stringify(detail)).not.toContain('HINT_TWO');
     expect(detail.last_submission).toBeNull();
@@ -196,7 +203,9 @@ describe('LearnerCodeExercisesService', () => {
       getClient: () => ({ rpc }),
     } as never);
 
-    await expect(service.openHint(exerciseId, 1, learnerId)).resolves.toMatchObject({
+    await expect(
+      service.openHint(exerciseId, 1, learnerId),
+    ).resolves.toMatchObject({
       hint: 'HINT_ONE',
     });
     expect(rpc).toHaveBeenCalledWith('open_code_exercise_hint', {
@@ -204,7 +213,9 @@ describe('LearnerCodeExercisesService', () => {
       p_exercise_id: exerciseId,
       p_level: 1,
     });
-    await expect(service.openHint(exerciseId, 3, learnerId)).rejects.toMatchObject({
+    await expect(
+      service.openHint(exerciseId, 3, learnerId),
+    ).rejects.toMatchObject({
       status: 409,
     });
   });
@@ -218,7 +229,9 @@ describe('LearnerCodeExercisesService', () => {
       getClient: () => ({ rpc }),
     } as never);
 
-    await expect(service.recordRun(exerciseId, learnerId)).resolves.toBeUndefined();
+    await expect(
+      service.recordRun(exerciseId, learnerId),
+    ).resolves.toBeUndefined();
   });
 
   it('C07: records a submission and maps a stale revision to 409', async () => {
@@ -256,4 +269,75 @@ describe('LearnerCodeExercisesService', () => {
       service.recordSubmission(exerciseId, learnerId, submission),
     ).rejects.toMatchObject({ status: 409 });
   });
+  it.each([
+    {
+      code: '40001',
+      message: 'Bài thực hành đang được cập nhật. Vui lòng thử lại.',
+    },
+    {
+      code: 'PT409',
+      message: 'Đề bài đã thay đổi; hãy tải lại trước khi chạy.',
+    },
+  ])('maps run conflict $code to HTTP 409', async ({ code, message }) => {
+    const rpc = vi.fn(async () => ({
+      data: null,
+      error: { code, message: 'database conflict' },
+    }));
+
+    const service = new LearnerCodeExercisesService({
+      getClient: () => ({ rpc }),
+    } as never);
+
+    await expect(
+      service.recordRun(exerciseId, learnerId, revisionId),
+    ).rejects.toMatchObject({
+      status: 409,
+      message,
+    });
+
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['save', 'hint', 'submit'] as const)(
+    'maps %s transaction conflict to HTTP 409 without retry',
+    async (operation) => {
+      const rpc = vi.fn(async () => ({
+        data: null,
+        error: {
+          code: '40001',
+          message: 'Concurrent content update',
+        },
+      }));
+
+      const service = new LearnerCodeExercisesService({
+        getClient: () => ({ rpc }),
+      } as never);
+
+      const operations = {
+        save: () =>
+          service.saveCode(
+            exerciseId,
+            { code: 'code', expected_save_version: 1 },
+            learnerId,
+          ),
+
+        hint: () => service.openHint(exerciseId, 1, learnerId),
+
+        submit: () =>
+          service.recordSubmission(exerciseId, learnerId, {
+            revisionId,
+            code: 'code',
+            totalCases: 2,
+            passedCases: 2,
+            results: [],
+          }),
+      };
+
+      await expect(operations[operation]()).rejects.toMatchObject({
+        status: 409,
+      });
+
+      expect(rpc).toHaveBeenCalledTimes(1);
+    },
+  );
 });

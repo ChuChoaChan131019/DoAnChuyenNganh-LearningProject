@@ -990,10 +990,10 @@ export const questionApi = {
   getHistory: (id: string) =>
     request<QuestionHistoryItem[]>(`/api/v1/questions/${id}/history`),
   listCourses: (): Promise<CourseOption[]> =>
-    request<CourseOption[]>("/api/v1/courses"),
+    request<CourseOption[]>("/api/v1/questions/catalog/courses"),
   listChapters: (courseId: string): Promise<ChapterOption[]> =>
     request<Array<Omit<ChapterOption, "course_id"> & { course_id?: string }>>(
-      `/api/v1/courses/${encodeURIComponent(String(courseId))}/chapters`,
+      `/api/v1/questions/catalog/courses/${encodeURIComponent(String(courseId))}/chapters`,
     ).then((chapters) =>
       // The course-scoped content endpoint omits the parent ID. Keep explicit
       // parent IDs when supplied so a mismatched chapter still fails validation.

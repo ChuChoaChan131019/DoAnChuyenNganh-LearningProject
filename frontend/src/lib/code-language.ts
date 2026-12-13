@@ -49,6 +49,9 @@ export const CODE_LANGUAGE_OPTIONS = Object.values(CODE_LANGUAGES);
 
 // Dữ liệu cũ không có trường language được coi là C#.
 export function codeLanguageInfo(language?: string | null): CodeLanguageInfo {
+  if (language != null && language !== "csharp" && language !== "javascript") {
+    throw new Error("Ngôn ngữ này chưa được hỗ trợ trong giao diện thực hành.");
+  }
   return language === "javascript"
     ? CODE_LANGUAGES.javascript
     : CODE_LANGUAGES.csharp;

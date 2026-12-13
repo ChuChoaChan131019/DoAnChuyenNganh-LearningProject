@@ -8,9 +8,24 @@ import {
   Max,
   MaxLength,
   Min,
+  IsEnum,
+  ValidateIf,
 } from 'class-validator';
+import { ExecutionLanguage, ProgrammingLanguage } from '../../../common/programming-language.js';
 
 export class ListLearnerCodeExercisesDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsEnum(ExecutionLanguage)
+  programming_language?: ExecutionLanguage;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsEnum(ExecutionLanguage)
+  language?: ExecutionLanguage;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsEnum(ProgrammingLanguage)
+  course_programming_language?: ProgrammingLanguage;
+
   @IsOptional()
   @IsString()
   @MaxLength(120)

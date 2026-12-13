@@ -34,6 +34,7 @@ function execution(stdout: string, status = 'success') {
 
 function setup(language = 'csharp') {
   const detail = {
+    programming_language: language,
     language,
     published_revision: {
       id: 'revision-1',
@@ -223,9 +224,11 @@ describe('C05 - Chấm bài thực hành', () => {
   it('rejects a revision published while grading is in progress', async () => {
     const { service, findOne } = setup();
     findOne.mockResolvedValueOnce({
+      programming_language: 'csharp',
       published_revision: { id: 'revision-1', revision_no: 1 },
     });
     findOne.mockResolvedValueOnce({
+      programming_language: 'csharp',
       published_revision: { id: 'revision-2', revision_no: 2 },
     });
     await expect(

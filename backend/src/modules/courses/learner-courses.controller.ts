@@ -1,4 +1,5 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { CourseLanguageQueryDto } from './dto/course-language-query.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { CoursesService } from './courses.service.js';
 
@@ -8,8 +9,8 @@ export class LearnerCoursesController {
   constructor(private readonly coursesService: CoursesService) {}
 
   @Get()
-  findCourses() {
-    return this.coursesService.findLearnerCourses();
+  findCourses(@Query() query: CourseLanguageQueryDto) {
+    return this.coursesService.findLearnerCourses(query.programming_language);
   }
 
   @Get(':slug/lessons')

@@ -1,3 +1,4 @@
+import { requireRunnableExecutionLanguage } from '../../common/programming-language.js';
 import {
   BadRequestException,
   ConflictException,
@@ -111,6 +112,7 @@ export class CodeExerciseGradingService {
 
     // Client chỉ chỉ định phiên bản đang xem. Luôn đối chiếu với bản
     // xuất bản trên server trước khi đọc test; không chấm một revision tùy ý.
+    const language = requireRunnableExecutionLanguage(exercise.programming_language);
     const revisionId = exercise.published_revision.id;
 
     if (revisionId !== expectedRevisionId) {
@@ -181,7 +183,7 @@ export class CodeExerciseGradingService {
       const execution = await this.runner.run(
         code,
         test.input_text,
-        exercise.language,
+        language,
       );
 
       let status: GradeStatus;

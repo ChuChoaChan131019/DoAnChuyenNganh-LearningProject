@@ -3,6 +3,7 @@ import { CodeExercisePublishService } from './code-exercise-publish.service.js';
 
 const actor = { id: 'author-1', role: 'content_manager' };
 const revision = {
+  programming_language: 'csharp',
   id: 'revision-1',
   edit_version: 1,
   status: 'draft',
@@ -24,6 +25,7 @@ const revision = {
 
 function setup() {
   const detail = {
+    language: 'csharp',
     id: 'exercise-1',
     lesson_id: 'lesson-1',
     archived_at: null as string | null,
@@ -64,6 +66,13 @@ function setup() {
 }
 
 describe('C04 reference solution validation and publication', () => {
+  it('blocks Java validation and publication before running a reference solution', async () => {
+    const { service, detail, run, rpc } = setup();
+    detail.revision.programming_language = 'java';
+    await expect(service.validate('exercise-1', actor, 1)).rejects.toMatchObject({ status: 409 });
+    await expect(service.publish('exercise-1', actor, 1)).rejects.toMatchObject({ status: 409 });
+    expect(run).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled();
+  });
   it('runs every public and hidden input before allowing publication', async () => {
     const { service, run } = setup();
     const result = await service.validate('exercise-1', actor, 1);
@@ -83,6 +92,7 @@ describe('C04 reference solution validation and publication', () => {
     findOne.mockResolvedValue({
       ...structuredClone(detail),
       language: 'javascript',
+      revision: {...detail.revision, programming_language: 'javascript'},
     } as never);
     await service.validate('exercise-1', actor, 1);
     expect(run.mock.calls.map((call: unknown[]) => call[2])).toEqual([
