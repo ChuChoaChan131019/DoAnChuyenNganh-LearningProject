@@ -18,7 +18,6 @@ const typeLabel: Record<QuestionType, string> = {
 const statusLabel: Record<QuestionStatus, string> = {
   draft: 'Bản nháp',
   approved: 'Đã công bố',
-  rejected: 'Đã từ chối',
 };
 
 const historyLabel: Record<QuestionHistoryItem['action'], string> = {
@@ -27,7 +26,7 @@ const historyLabel: Record<QuestionHistoryItem['action'], string> = {
   submitted: 'Gửi duyệt',
   approved: 'Công bố',
   rejected: 'Từ chối',
-  unapproved: 'Gỡ duyệt',
+  unapproved: 'Gỡ công bố',
 };
 
 export default function QuestionPreview() {

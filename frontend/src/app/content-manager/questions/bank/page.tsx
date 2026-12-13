@@ -38,7 +38,6 @@ const STATUS_CONFIGS: Record<
     text: "text-emerald-700",
   },
   draft: { dot: "bg-gray-400", label: "Bản nháp", text: "text-gray-600" },
-  rejected: { dot: "bg-rose-500", label: "Đã từ chối", text: "text-rose-700" },
 };
 
 function DifficultyBadge({ level }: { level: DifficultyLevel }) {

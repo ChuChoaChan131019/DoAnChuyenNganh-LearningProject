@@ -119,21 +119,6 @@ export class QuestionsController {
     );
   }
 
-  @Post('questions/:id/submit-review')
-  @Roles('content_manager')
-  submitForReview(
-    @Param('id') id: string,
-    @Body() body: SubmitQuestionDto,
-    @Req() request: any,
-  ) {
-    return this.questionsService.submitForReview(
-      id,
-      request.user.id,
-      request.user.role,
-      body.expected_version,
-    );
-  }
-
   @Delete('questions/:id')
   @Roles('content_manager')
   remove(@Param('id') id: string, @Req() request: any) {

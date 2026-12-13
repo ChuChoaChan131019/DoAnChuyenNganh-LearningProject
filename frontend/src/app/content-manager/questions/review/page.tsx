@@ -28,7 +28,7 @@ import type {
 import { Pagination } from "@/components/ui/pagination";
 import { useServerPagination } from "@/hooks/use-server-pagination";
 
-type TabFilter = "draft" | "approved" | "rejected" | "all";
+type TabFilter = "draft" | "approved" | "all";
 
 type LessonGroup = { id: string; title: string; questions: QuestionItem[] };
 type ChapterGroup = { id: string; title: string; lessons: LessonGroup[] };
@@ -38,7 +38,6 @@ const TABS: { value: TabFilter; label: string }[] = [
   { value: "all", label: "Tất cả" },
   { value: "draft", label: "Bản nháp" },
   { value: "approved", label: "Đã công bố" },
-  { value: "rejected", label: "Đã từ chối" },
 ];
 
 const TYPE_LABELS: Record<QuestionType, string> = {
@@ -104,10 +103,6 @@ function StatusBadge({ status }: { status: QuestionStatus }) {
       style: "border-gray-200 bg-gray-100 text-gray-600",
       label: "Bản nháp",
     },
-    rejected: {
-      style: "border-rose-200 bg-rose-50 text-rose-700",
-      label: "Đã từ chối",
-    },
   };
   const current = config[status];
   return (
@@ -126,9 +121,7 @@ function QuestionRow({
   expanded,
   onToggle,
   onApprove,
-  onReject,
   onRevoke,
-  isAdmin,
 }: {
   item: QuestionItem;
   previewHref: string;
@@ -136,9 +129,7 @@ function QuestionRow({
   expanded: boolean;
   onToggle: () => void;
   onApprove: () => void;
-  onReject: () => void;
   onRevoke: () => void;
-  isAdmin: boolean;
 }) {
   return (
     <div className="border-b border-[#edf1ed] last:border-b-0">
@@ -203,17 +194,6 @@ function QuestionRow({
         <div className="flex flex-wrap gap-1.5 md:justify-end">
           {item.status === "draft" && (
             <>
-              {!isAdmin && (
-                <button
-                  type="button"
-                  disabled={isUpdating}
-                  onClick={onReject}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#dfe6df] bg-white px-2.5 text-xs font-semibold text-[#526f78] hover:bg-[#fff1f0] disabled:opacity-50"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  Từ chối
-                </button>
-              )}
               <button
                 type="button"
                 disabled={isUpdating}
@@ -233,7 +213,7 @@ function QuestionRow({
               className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#dfe6df] bg-white px-2.5 text-xs font-semibold text-[#526f78] hover:bg-[#f8fbf9] disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Gỡ duyệt
+              Gỡ công bố
             </button>
           )}
           <Link
@@ -361,11 +341,7 @@ export default function QuestionReviewPage() {
   );
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [decisionTarget, setDecisionTarget] = useState<{
-    item: QuestionItem;
-    status: "approved" | "rejected";
-  } | null>(null);
-  const [decisionReason, setDecisionReason] = useState("");
+  const [decisionTarget, setDecisionTarget] = useState<QuestionItem | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<QuestionItem | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
   const [error, setError] = useState("");
@@ -394,7 +370,6 @@ export default function QuestionReviewPage() {
     total: 0,
     drafts: 0,
     approved: 0,
-    rejected: 0,
     ...questionPaging.stats,
   };
   const refresh = () => {
@@ -411,32 +386,21 @@ export default function QuestionReviewPage() {
     });
 
   const reviewQuestion = async () => {
-    if (
-      !decisionTarget ||
-      (decisionTarget.status === "rejected" && !decisionReason.trim())
-    )
-      return;
-    const { item, status } = decisionTarget;
+    if (!decisionTarget) return;
+    const item = decisionTarget;
     setUpdatingId(item.id);
     setError("");
     setMessage("");
     try {
       await questionApi.updateStatus(
         item.id,
-        status,
-        status === "rejected" ? decisionReason.trim() : undefined,
+        "approved",
+        undefined,
         item.version,
       );
       refresh();
       setDecisionTarget(null);
-      setDecisionReason("");
-      setMessage(
-        status === "approved"
-          ? "Đã công bố câu hỏi."
-          : pathname.startsWith("/admin/")
-            ? "Đã gửi yêu cầu chỉnh sửa cho manager."
-            : "Đã từ chối câu hỏi.",
-      );
+      setMessage("Đã công bố câu hỏi.");
     } catch (requestError) {
       setError(
         requestError instanceof ApiClientError
@@ -464,8 +428,8 @@ export default function QuestionReviewPage() {
       setRevokeReason("");
       setMessage(
         pathname.startsWith("/admin/")
-          ? "Đã gỡ duyệt và thông báo cho manager."
-          : "Đã gỡ duyệt. Câu hỏi được chuyển về bản nháp.",
+          ? "Đã gỡ công bố và thông báo cho manager."
+          : "Đã gỡ công bố. Câu hỏi được chuyển về bản nháp.",
       );
     } catch (requestError) {
       setError(
@@ -483,7 +447,7 @@ export default function QuestionReviewPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-[#002C3E]">
-            Duyệt câu hỏi
+            Trạng thái câu hỏi
           </h1>
           <p className="mt-2 text-sm text-[#637981]">
             Xem và công bố câu hỏi theo cấu trúc khóa học, chương và bài học.
@@ -496,9 +460,6 @@ export default function QuestionReviewPage() {
           <span className="rounded-xl border border-[#dfe6df] bg-white px-3 py-2 text-[#637981]">
             <b className="text-[#002C3E]">{questionStats.approved}</b> đã công
             bố
-          </span>
-          <span className="rounded-xl border border-[#dfe6df] bg-white px-3 py-2 text-[#637981]">
-            <b className="text-[#002C3E]">{questionStats.rejected}</b> từ chối
           </span>
           <span className="rounded-xl border border-[#f7c2c5] bg-[#fff1f0] px-3 py-2 text-[#a6313b]">
             <b className="text-[#002C3E]">{questionStats.drafts}</b> bản nháp
@@ -652,7 +613,6 @@ export default function QuestionReviewPage() {
                                   {lesson.questions.map((item) => (
                                     <QuestionRow
                                       key={item.id}
-                                      isAdmin={pathname.startsWith("/admin/")}
                                       item={item}
                                       previewHref={`${previewBase}/${encodeURIComponent(item.id)}/preview`}
                                       expanded={expanded.has(item.id)}
@@ -660,19 +620,7 @@ export default function QuestionReviewPage() {
                                       isUpdating={updatingId === item.id}
                                       onApprove={() => {
                                         setError("");
-                                        setDecisionTarget({
-                                          item,
-                                          status: "approved",
-                                        });
-                                        setDecisionReason("");
-                                      }}
-                                      onReject={() => {
-                                        setError("");
-                                        setDecisionTarget({
-                                          item,
-                                          status: "rejected",
-                                        });
-                                        setDecisionReason("");
+                                        setDecisionTarget(item);
                                       }}
                                       onRevoke={() => {
                                         setError("");
@@ -719,11 +667,7 @@ export default function QuestionReviewPage() {
           >
             <div className="flex items-start justify-between">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#fff1f0] text-[#F7444E]">
-                {decisionTarget.status === "approved" ? (
-                  <Check className="h-5 w-5" />
-                ) : (
-                  <X className="h-5 w-5" />
-                )}
+                <Check className="h-5 w-5" />
               </span>
               <button
                 type="button"
@@ -739,34 +683,14 @@ export default function QuestionReviewPage() {
               id="decision-title"
               className="mt-5 text-xl font-semibold text-[#002C3E]"
             >
-              {decisionTarget.status === "approved"
-                ? "Bạn muốn công bố câu hỏi này?"
-                : pathname.startsWith("/admin/")
-                  ? "Yêu cầu manager chỉnh sửa câu hỏi?"
-                  : "Bạn muốn từ chối câu hỏi này?"}
+              Bạn muốn công bố câu hỏi này?
             </h2>
             <p
               id="decision-description"
               className="mt-2 text-sm leading-6 text-[#637981]"
             >
-              {decisionTarget.item.content}
+              {decisionTarget.content}
             </p>
-            {decisionTarget.status === "rejected" && (
-              <label className="mt-4 block text-sm font-semibold text-[#002C3E]">
-                {pathname.startsWith("/admin/")
-                  ? "Nội dung cần sửa"
-                  : "Lý do từ chối"}
-                <textarea
-                  required
-                  value={decisionReason}
-                  onChange={(event) => setDecisionReason(event.target.value)}
-                  maxLength={2000}
-                  rows={3}
-                  className="mt-2 w-full rounded-xl border border-[#dfe6df] p-3 text-sm outline-none focus:border-[#78BCC4]"
-                  placeholder="Nêu nội dung cần sửa..."
-                />
-              </label>
-            )}
             {(error || questionPaging.error) && (
               <p
                 role="alert"
@@ -786,21 +710,11 @@ export default function QuestionReviewPage() {
               </button>
               <button
                 type="button"
-                disabled={
-                  Boolean(updatingId) ||
-                  (decisionTarget.status === "rejected" &&
-                    !decisionReason.trim())
-                }
+                disabled={Boolean(updatingId)}
                 onClick={() => void reviewQuestion()}
                 className="h-10 rounded-xl bg-[#F7444E] px-4 text-sm font-semibold text-white shadow-sm hover:bg-[#df3540] disabled:opacity-60"
               >
-                {updatingId
-                  ? "Đang xử lý..."
-                  : decisionTarget.status === "approved"
-                    ? "Công bố câu hỏi"
-                    : pathname.startsWith("/admin/")
-                      ? "Gửi yêu cầu"
-                      : "Từ chối câu hỏi"}
+                {updatingId ? "Đang xử lý..." : "Công bố câu hỏi"}
               </button>
             </div>
           </div>
@@ -840,7 +754,7 @@ export default function QuestionReviewPage() {
               id="revoke-title"
               className="mt-5 text-xl font-semibold text-[#002C3E]"
             >
-              Bạn muốn gỡ duyệt câu hỏi này?
+              Bạn muốn gỡ công bố câu hỏi này?
             </h2>
             <p
               id="revoke-description"
@@ -856,7 +770,7 @@ export default function QuestionReviewPage() {
               htmlFor="revoke-reason"
               className="mt-4 block text-sm font-semibold text-[#002C3E]"
             >
-              Lý do gỡ duyệt
+              Lý do gỡ công bố
             </label>
             <textarea
               id="revoke-reason"
@@ -890,7 +804,7 @@ export default function QuestionReviewPage() {
                 onClick={() => void revokeApproval()}
                 className="h-10 rounded-xl border border-[#dfe6df] bg-white px-4 text-sm font-semibold text-[#526f78] hover:bg-[#f8fbf9] disabled:opacity-60"
               >
-                {updatingId ? "Đang xử lý..." : "Gỡ duyệt"}
+                {updatingId ? "Đang xử lý..." : "Gỡ công bố"}
               </button>
             </div>
           </div>
