@@ -538,7 +538,7 @@ function PracticeContent() {
         />
         <PracticeCard
           icon={<Code2 className="h-5 w-5" />}
-          title="Phòng thực hành C#"
+          title="Phòng thực hành lập trình"
           description="Chọn bài đã xuất bản, viết mã và tiếp tục từ phần đã lưu."
           onClick={() => router.push("/learner/code-exercises")}
           disabled={false}

@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 
 import { SupabaseService } from '../../config/supabase.service.js';
-import { CsharpRunnerService } from './csharp-runner.service.js';
-import type { CsharpRunResult } from './csharp-runner.service.js';
+import { CodeRunnerService } from './code-runner.service.js';
+import type { CodeRunResult } from './docker-code-runner.js';
 
 import { LearnerCodeExercisesService } from './learner-code-exercises.service.js';
 import { codeOutputMatches } from './code-exercise-output.js';
@@ -83,7 +83,7 @@ export class CodeExerciseGradingService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly learnerExercises: LearnerCodeExercisesService,
-    private readonly runner: CsharpRunnerService,
+    private readonly runner: CodeRunnerService,
   ) {}
 
   /**
@@ -101,7 +101,7 @@ export class CodeExerciseGradingService {
     expectedRevisionId: string,
   ): Promise<GradingResponse> {
     if (!code.trim()) {
-      throw new BadRequestException('Mã C# không được để trống');
+      throw new BadRequestException('Mã nguồn không được để trống');
     }
 
     // 1. Kiểm tra bài thực hành có khả dụng hay không.
@@ -176,8 +176,13 @@ export class CodeExerciseGradingService {
       }
 
       // C03 tạo container riêng cho từng lần gọi.
-      // Không dùng chung stdin hay tiến trình C#.
-      const execution = await this.runner.run(code, test.input_text);
+      // Không dùng chung stdin hay tiến trình.
+      // Ngôn ngữ lấy từ bài trên server, không lấy từ trình duyệt.
+      const execution = await this.runner.run(
+        code,
+        test.input_text,
+        exercise.language,
+      );
 
       let status: GradeStatus;
 
@@ -270,7 +275,7 @@ export class CodeExerciseGradingService {
   private toSafeResult(
     test: TestCaseRow,
     status: GradeStatus,
-    execution?: CsharpRunResult,
+    execution?: CodeRunResult,
   ): GradedCase {
     const base: GradedCase = {
       index: test.order_index,

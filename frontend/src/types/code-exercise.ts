@@ -1,3 +1,5 @@
+import type { CodeLanguage } from "@/lib/code-language";
+
 export type CodeDifficulty = "easy" | "medium" | "hard";
 export type CodeProgressStatus = "not_started" | "in_progress" | "completed";
 
@@ -44,6 +46,7 @@ export type PublicCodeExample = {
 
 export type LearnerCodeExerciseDetail = {
   id: string;
+  language?: CodeLanguage;
   title: string;
   objective: string | null;
   description: string;
@@ -103,7 +106,7 @@ export type SaveLearnerCodeResponse = {
   updated_at: string;
 };
 
-export type CsharpRunStatus =
+export type CodeRunStatus =
   | "success"
   | "compile_error"
   | "runtime_error"
@@ -111,8 +114,8 @@ export type CsharpRunStatus =
   | "resource_limit"
   | "output_limit";
 
-export type CsharpRunResponse = {
-  status: CsharpRunStatus;
+export type CodeRunResponse = {
+  status: CodeRunStatus;
   stdout: string;
   stderr: string;
   exit_code: number | null;

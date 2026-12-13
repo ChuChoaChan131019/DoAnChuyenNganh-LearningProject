@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -13,6 +14,8 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+
+import { CODE_LANGUAGES, type CodeLanguage } from '../code-runner.service.js';
 
 export enum CodeDifficulty {
   EASY = 'easy',
@@ -45,6 +48,12 @@ export class SaveCodeExerciseDto {
 
   @IsEnum(CodeDifficulty)
   difficulty!: CodeDifficulty;
+
+  // Bỏ trống: bài mới là C#, bài cũ giữ nguyên ngôn ngữ.
+  // Chỉ đổi được khi bài chưa từng xuất bản (kiểm tra trong RPC).
+  @IsOptional()
+  @IsIn(CODE_LANGUAGES)
+  language?: CodeLanguage;
 
   @IsOptional()
   @IsString()

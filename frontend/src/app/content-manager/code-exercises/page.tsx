@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Copy, FilePenLine, Plus, Trash2 } from "lucide-react";
 
 import { authorCodeExerciseApi, catalogApi } from "@/lib/api";
+import { codeLanguageInfo } from "@/lib/code-language";
 import type { CodeExerciseListItem } from "@/types/code-exercise-authoring";
 import { Pagination } from "@/components/ui/pagination";
 import { useServerPagination } from "@/hooks/use-server-pagination";
@@ -80,7 +81,7 @@ export default function CodeExercisesPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-[#002C3E]">
-            Biên soạn bài thực hành C#
+            Biên soạn bài thực hành lập trình
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Tạo, chỉnh sửa, kiểm tra và xuất bản bài thực hành.
@@ -145,6 +146,8 @@ export default function CodeExercisesPage() {
                 <div>
                   <h2 className="font-bold text-[#002C3E]">{item.title}</h2>
                   <p className="mt-1 text-xs text-slate-500">
+                    {codeLanguageInfo(item.language).label}
+                    {" · "}
                     {difficultyLabels[item.difficulty]}
                     {" · "}
                     Phiên bản {item.revision_no}
@@ -210,7 +213,7 @@ export default function CodeExercisesPage() {
         </div>
       )}
 
-      {/* Phân trang danh sách bài thực hành C# */}
+      {/* Phân trang danh sách bài thực hành */}
       {!loading && !error && (
         <Pagination
           page={exercisePaging.page}

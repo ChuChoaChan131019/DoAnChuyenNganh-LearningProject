@@ -14,6 +14,11 @@ import {
 } from "lucide-react";
 
 import { authorCodeExerciseApi, courseApi, questionApi } from "@/lib/api";
+import {
+  CODE_LANGUAGE_OPTIONS,
+  codeLanguageInfo,
+  type CodeLanguage,
+} from "@/lib/code-language";
 
 import type {
   ChapterOption,
@@ -29,6 +34,7 @@ import type {
 
 const emptyPayload = (): CodeExercisePayload => ({
   lesson_id: "",
+  language: "csharp",
   title: "",
   difficulty: "easy",
   objective: "",
@@ -98,6 +104,8 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
   const [hasDraft, setHasDraft] = useState(false);
   const [canEdit, setCanEdit] = useState(!exerciseId);
   const [dirty, setDirty] = useState(!exerciseId);
+  // Học viên đã có thể lưu mã theo ngôn ngữ cũ: không cho đổi sau khi xuất bản.
+  const [languageLocked, setLanguageLocked] = useState(false);
 
   const [preview, setPreview] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -148,8 +156,14 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
           setCourseId(lessonInfo.course.id);
           setChapterId(lessonInfo.chapter.id);
 
+          setLanguageLocked(
+            Boolean(detail.published_revision_id) ||
+              detail.revisions.some((item) => item.status !== "draft"),
+          );
+
           setForm({
             lesson_id: detail.lesson_id,
+            language: detail.language ?? "csharp",
             title: revision.title ?? "",
             difficulty: revision.difficulty,
             objective: revision.objective ?? "",
@@ -248,6 +262,22 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
     setDirty(true);
     setValidation(null);
     setSuccess("");
+  };
+
+  const language = codeLanguageInfo(form.language);
+
+  // Đổi ngôn ngữ: mã khởi đầu còn trống hoặc vẫn là mẫu của ngôn ngữ cũ
+  // thì thay bằng mẫu của ngôn ngữ mới; mã do người soạn viết được giữ nguyên.
+  const changeLanguage = (next: CodeLanguage) => {
+    if (languageLocked || next === form.language) return;
+    const starter = form.starter_code.trim();
+    if (!starter || starter === language.starterTemplate.trim()) {
+      setForm((current) => ({
+        ...current,
+        starter_code: codeLanguageInfo(next).starterTemplate,
+      }));
+    }
+    changeField("language", next);
   };
 
   const changeTest = (index: number, changes: Partial<AuthorTestCase>) => {
@@ -404,7 +434,9 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-[#002C3E]">
-            {id ? "Chỉnh sửa bài thực hành C#" : "Tạo bài thực hành C#"}
+            {id
+              ? `Chỉnh sửa bài thực hành ${language.label}`
+              : `Tạo bài thực hành ${language.label}`}
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
@@ -661,11 +693,40 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
               </select>
             </label>
 
+            <label className="block space-y-2">
+              <span className="text-sm font-bold">Ngôn ngữ lập trình</span>
+              <select
+                value={form.language}
+                onChange={(event) =>
+                  changeLanguage(event.target.value as CodeLanguage)
+                }
+                disabled={languageLocked}
+                className={inputClass}
+              >
+                {CODE_LANGUAGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <span className="block text-xs text-slate-500">
+                {languageLocked
+                  ? "Bài đã xuất bản nên không thể đổi ngôn ngữ."
+                  : "Chỉ đổi được ngôn ngữ trước lần xuất bản đầu tiên."}{" "}
+                {language.stdinHint}
+              </span>
+            </label>
+
             {textArea("objective", "Mục tiêu học tập", 3)}
             {textArea("description", "Mô tả bài toán", 7)}
             {textArea("input_format", "Định dạng đầu vào", 3)}
             {textArea("output_format", "Định dạng đầu ra", 3)}
-            {textArea("starter_code", "Mã C# khởi đầu (tùy chọn)", 8, true)}
+            {textArea(
+              "starter_code",
+              `Mã ${language.label} khởi đầu (tùy chọn)`,
+              8,
+              true,
+            )}
           </Section>
 
           <Section title="3. Bộ kiểm tra công khai và ẩn">
@@ -766,7 +827,7 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
           </Section>
 
           <Section title="5. Lời giải tham khảo">
-            {textArea("solution_code", "Mã lời giải C#", 12, true)}
+            {textArea("solution_code", `Mã lời giải ${language.label}`, 12, true)}
             {textArea("solution_explanation", "Giải thích cách hoạt động", 6)}
           </Section>
         </fieldset>

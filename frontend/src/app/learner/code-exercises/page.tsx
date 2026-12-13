@@ -83,7 +83,7 @@ function CodeExercisesContent() {
       <header className="flex flex-col justify-between gap-4 rounded-[22px] border border-[#dfe6df] bg-[#f4f8f6] px-6 py-7 sm:flex-row sm:items-end">
         <div>
           <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f3741] text-white"><Code2 className="h-5 w-5" /></div>
-          <p className="text-sm font-bold text-[#f7444e]">Thực hành C#</p>
+          <p className="text-sm font-bold text-[#f7444e]">Thực hành lập trình</p>
           <h1 className="mt-1 text-3xl font-black tracking-[-0.04em] text-[#0f3741]">Phòng thực hành</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Chọn bài đã xuất bản, viết mã và tiếp tục đúng phần bạn đã lưu ở lần học trước.</p>
         </div>

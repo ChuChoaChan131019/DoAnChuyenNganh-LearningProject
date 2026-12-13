@@ -70,6 +70,7 @@ export class CodeExercisesService {
         id,
         lesson_id,
         created_by,
+        language,
         published_revision_id,
         archived_at,
         created_at,
@@ -283,6 +284,7 @@ export class CodeExercisesService {
 
     const payload: SaveCodeExerciseDto = {
       lesson_id: original.lesson_id,
+      language: original.language,
       title: `${r.title.slice(0, 145)} (bản sao)`,
       difficulty: r.difficulty,
       objective: r.objective,

@@ -1337,7 +1337,7 @@ export const codeExerciseApi = {
       },
     ),
   runCode: (exerciseId: string, code: string, stdin: string) =>
-    request<import("../types/code-exercise").CsharpRunResponse>(
+    request<import("../types/code-exercise").CodeRunResponse>(
       `/api/v1/learner/code-exercises/${encodeURIComponent(exerciseId)}/run`,
       {
         method: "POST",

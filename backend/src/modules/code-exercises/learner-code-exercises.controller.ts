@@ -19,7 +19,7 @@ import { ListLearnerCodeExercisesDto } from './dto/list-learner-code-exercises.d
 import { SaveLearnerCodeDto } from './dto/save-learner-code.dto.js';
 import { LearnerCodeExercisesService } from './learner-code-exercises.service.js';
 import { RunCsharpDto } from './dto/run-csharp.dto.js';
-import { CsharpRunnerService } from './csharp-runner.service.js';
+import { CodeRunnerService } from './code-runner.service.js';
 import { GradeCodeExerciseDto } from './dto/grade-code-exercise.dto.js';
 import { CodeExerciseGradingService } from './code-exercise-grading.service.js';
 
@@ -29,7 +29,7 @@ import { CodeExerciseGradingService } from './code-exercise-grading.service.js';
 export class LearnerCodeExercisesController {
   constructor(
     private readonly service: LearnerCodeExercisesService,
-    private readonly runner: CsharpRunnerService,
+    private readonly runner: CodeRunnerService,
     private readonly grading: CodeExerciseGradingService,
   ) {}
 
@@ -63,11 +63,15 @@ export class LearnerCodeExercisesController {
   ) {
     // Kiểm tra bài có tồn tại và đã xuất bản.
     // Tận dụng logic kiểm tra C06 đang có.
-    await this.service.findOne(exerciseId, req.user.id);
+    const exercise = await this.service.findOne(exerciseId, req.user.id);
 
-    // Chỉ gửi mã và stdin tới sandbox.
+    // Chỉ gửi mã và stdin tới sandbox đúng ngôn ngữ của bài.
     // Không truy xuất test case ẩn.
-    const result = await this.runner.run(dto.code, dto.stdin ?? '');
+    const result = await this.runner.run(
+      dto.code,
+      dto.stdin ?? '',
+      exercise.language,
+    );
     await this.service.recordRun(exerciseId, req.user.id);
     return result;
   }

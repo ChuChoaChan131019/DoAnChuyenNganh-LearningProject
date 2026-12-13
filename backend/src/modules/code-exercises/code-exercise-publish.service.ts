@@ -8,7 +8,7 @@ import {
 
 import { SupabaseService } from '../../config/supabase.service.js';
 import { CodeExercisesService } from './code-exercises.service.js';
-import { CsharpRunnerService } from './csharp-runner.service.js';
+import { CodeRunnerService } from './code-runner.service.js';
 import { codeOutputMatches } from './code-exercise-output.js';
 
 type Actor = {
@@ -36,7 +36,7 @@ export class CodeExercisePublishService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly exercises: CodeExercisesService,
-    private readonly runner: CsharpRunnerService,
+    private readonly runner: CodeRunnerService,
   ) {}
 
   // Bài thực hành chỉ được xuất bản khi
@@ -189,6 +189,7 @@ export class CodeExercisePublishService {
       const execution = await this.runner.run(
         revision.solution_code,
         test.input,
+        detail.language ?? 'csharp',
       );
 
       const passed =
