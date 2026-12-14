@@ -156,25 +156,31 @@ describe('CodeRunnerService', () => {
   function setup() {
     const csharp = { run: vi.fn(async () => 'csharp-result') };
     const javascript = { run: vi.fn(async () => 'javascript-result') };
-    const service = new CodeRunnerService(csharp as never, javascript as never);
-    return { service, csharp, javascript };
+    const java = { run: vi.fn(async () => 'java-result') };
+    const python = { run: vi.fn(async () => 'python-result') };
+    const service = new CodeRunnerService(csharp as never, javascript as never, java as never, python as never);
+    return { service, csharp, javascript, java, python };
   }
 
   it('routes each language to its own sandbox', async () => {
-    const { service, csharp, javascript } = setup();
+    const { service, csharp, javascript, java, python } = setup();
     await expect(service.run('a', 'in', 'csharp')).resolves.toBe(
       'csharp-result',
     );
     await expect(service.run('b', 'in', 'javascript')).resolves.toBe(
       'javascript-result',
     );
+    await expect(service.run('c', 'in', 'python')).resolves.toBe('python-result');
+    await expect(service.run('d', 'in', 'java')).resolves.toBe('java-result');
     expect(csharp.run).toHaveBeenCalledExactlyOnceWith('a', 'in');
     expect(javascript.run).toHaveBeenCalledExactlyOnceWith('b', 'in');
+    expect(python.run).toHaveBeenCalledExactlyOnceWith('c', 'in');
+    expect(java.run).toHaveBeenCalledExactlyOnceWith('d', 'in');
   });
 
   it('rejects an unknown language', () => {
     const { service } = setup();
-    expect(() => service.run('x', '', 'python' as never)).toThrow(
+    expect(() => service.run('x', '', 'unknown' as never)).toThrow(
       BadRequestException,
     );
   });

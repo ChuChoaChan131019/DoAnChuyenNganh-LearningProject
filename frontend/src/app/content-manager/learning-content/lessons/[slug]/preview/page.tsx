@@ -105,7 +105,7 @@ export default function LessonPreviewPage() {
             <h2 className="mb-4 text-lg font-bold text-[#002C3E]">Nội dung bài học</h2>
             <LessonMarkdown content={lesson.content || "Chưa có nội dung bài học."} />
           </section>
-          {lesson.code_example && <section className="rounded-2xl border border-[#dfe6df] bg-white p-6 shadow-sm"><h2 className="mb-4 text-lg font-bold text-[#002C3E]">Ví dụ C#</h2><pre className="overflow-x-auto rounded-xl bg-[#061d26] p-5 text-sm leading-7 text-[#d8e9e8]"><code>{lesson.code_example}</code></pre></section>}
+          {lesson.code_example && <section className="rounded-2xl border border-[#dfe6df] bg-white p-6 shadow-sm"><h2 className="mb-4 text-lg font-bold text-[#002C3E]">Ví dụ mã</h2><pre className="overflow-x-auto rounded-xl bg-[#061d26] p-5 text-sm leading-7 text-[#d8e9e8]"><code>{lesson.code_example}</code></pre></section>}
           <section className="rounded-2xl border border-[#dfe6df] bg-white p-6 shadow-sm"><h2 className="mb-4 text-lg font-bold text-[#002C3E]">Bài tập</h2>{lesson.exercises.length ? <ol className="space-y-3">{lesson.exercises.map((item) => <li key={item.id} className="rounded-xl bg-[#f4f5f0] p-3 text-sm text-[#16485a]">{item.content}</li>)}</ol> : <p className="text-sm text-[#637981]">Chưa có bài tập.</p>}</section>
         </article>
         <aside className="space-y-5">

@@ -132,8 +132,8 @@ describe('Language API authorization and old client compatibility', () => {
       ).toBe(403);
     },
   );
-  it('allows Content Manager Java draft and defaults an old client to Csharp', async () => {
-    for (const language of [undefined, 'java']) {
+  it('allows Content Manager Python and Java courses and defaults an old client to Csharp', async () => {
+    for (const language of [undefined, 'java', 'python']) {
       const response = await request(app.getHttpServer())
         .post('/api/v1/courses')
         .set('Authorization', 'Bearer content_manager')
@@ -146,7 +146,7 @@ describe('Language API authorization and old client compatibility', () => {
       expect(inserted.at(-1)?.status).toBe('draft');
     }
   });
-  it.each([null, 'python'])(
+  it.each([null, 'ruby'])(
     'rejects invalid HTTP metadata %j before writing',
     async (value) => {
       const before = inserted.length;

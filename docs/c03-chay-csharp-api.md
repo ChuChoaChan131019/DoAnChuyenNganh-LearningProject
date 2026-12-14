@@ -41,17 +41,33 @@ Các ca Docker gồm stdin nhiều dòng, UTF-8 bị chia byte, compile/runtime 
 
 ## JavaScript (Node.js)
 
-Mỗi bài thực hành có cột `code_exercises.language` (`csharp` hoặc `javascript`, mặc định `csharp`; migration `20261213090000_code_exercise_language.sql`). Ngôn ngữ chọn khi soạn bài và chỉ đổi được trước lần xuất bản đầu tiên, vì sau đó học viên có thể đã lưu mã theo ngôn ngữ cũ. Endpoint chạy mã, chạy thử, chấm, nộp bài và kiểm tra lời giải đều lấy ngôn ngữ từ bài trên server (`CodeRunnerService`), không lấy từ trình duyệt.
+Mỗi bài thực hành có cột `code_exercises.language` (C#, JavaScript, Python hoặc Java bản nháp; mặc định C# cho bài cũ). Ngôn ngữ chọn khi soạn bài và chỉ đổi được trước lần xuất bản đầu tiên, vì sau đó học viên có thể đã lưu mã theo ngôn ngữ cũ. Endpoint chạy mã, chạy thử, chấm, nộp bài và kiểm tra lời giải đều lấy ngôn ngữ từ bài trên server (`CodeRunnerService`), không lấy từ trình duyệt.
 
 - Image `node:22-bookworm-slim`, cần tải sẵn: `docker pull node:22-bookworm-slim`.
 - Dùng chung sandbox với C# (`DockerCodeRunner`): cùng các cờ cách ly, giới hạn mã nguồn/stdin/output, thời gian chạy 3 giây và tổng 30 giây. RAM 256 MiB, heap V8 tối đa 192 MiB.
 - `node --check` chạy trước, lỗi cú pháp trả về `compile_error`. Heap V8 cạn được nhận diện là `resource_limit`.
 - Học viên đọc stdin bằng `require('fs').readFileSync(0, 'utf8')`. Hỗ trợ cả cú pháp `import`.
-- Mỗi runner có giới hạn hai lượt đồng thời riêng, nên một tiến trình backend chạy tối đa bốn container cùng lúc.
+- Mỗi runner có giới hạn hai lượt đồng thời riêng. Với C#, JavaScript và Python, một tiến trình backend có thể chạy tối đa sáu container cùng lúc.
 
 ```powershell
 npm test --workspace backend -- src/modules/code-exercises/javascript-runner.service.spec.ts src/modules/code-exercises/code-exercise-language.database.spec.ts
 $env:RUN_JAVASCRIPT_DOCKER_TESTS = '1'
 npm test --workspace backend -- src/modules/code-exercises/javascript-runner.integration.spec.ts
 Remove-Item Env:RUN_JAVASCRIPT_DOCKER_TESTS
+```
+
+## Python 3.13
+
+Migration `20261214100000_python_practice.sql` cho phép khóa học và bài thực hành Python. Khóa học Python chỉ nhận bài Python; khóa học C# tiếp tục nhận C#/JavaScript. Java vẫn chỉ là bản nháp. Tạo khóa học Python trước, thêm chương và bài học, rồi soạn bài thực hành Python với ít nhất một test công khai và một test ẩn. Sau khi lưu nháp, kiểm tra lời giải rồi xuất bản.
+
+- Image `python:3.13-slim-bookworm` phải tải sẵn: `docker pull python:3.13-slim-bookworm`. Runner không tự tải image khi xử lý bài.
+- Chỉ hỗ trợ một tệp `main.py`; dùng thư viện chuẩn có trong image, không cài thêm gói. Đọc stdin bằng `input()` hoặc `sys.stdin.read()`, in bằng `print()`.
+- Kiểm tra cú pháp trước khi chạy; `SyntaxError` là `compile_error`, exception khi chạy là `runtime_error`. Dùng chung sandbox Docker với giới hạn 256 MiB RAM, 3 giây chạy, 30 giây tổng, không mạng và không ghi vào root filesystem.
+- Danh sách bài thực hành có bộ lọc Python; run, thử test công khai, nộp bài và kiểm tra lời giải đều lấy ngôn ngữ từ revision đã lưu trên server.
+
+```powershell
+npm test --workspace backend -- src/modules/code-exercises/python-runner.service.spec.ts
+$env:RUN_PYTHON_DOCKER_TESTS = '1'
+npm test --workspace backend -- src/modules/code-exercises/python-runner.integration.spec.ts
+Remove-Item Env:RUN_PYTHON_DOCKER_TESTS
 ```

@@ -11,6 +11,7 @@ import { LearnerCodeExercisesService } from './learner-code-exercises.service.js
 import { CsharpRunnerService } from './csharp-runner.service.js';
 import { JavascriptRunnerService } from './javascript-runner.service.js';
 import { JavaRunnerService } from './java-runner.service.js';
+import { PythonRunnerService } from './python-runner.service.js';
 import { CodeRunnerService } from './code-runner.service.js';
 import { CodeExercisePublishService } from './code-exercise-publish.service.js';
 import { CodeExerciseGradingService } from './code-exercise-grading.service.js';
@@ -25,6 +26,7 @@ import { LearnerLessonCodeController } from './learner-lesson-code.controller.js
     CsharpRunnerService,
     JavascriptRunnerService,
     JavaRunnerService,
+    PythonRunnerService,
     CodeRunnerService,
     JwtAuthGuard,
     RolesGuard,

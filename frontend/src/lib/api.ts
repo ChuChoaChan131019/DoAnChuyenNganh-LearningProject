@@ -756,7 +756,7 @@ export const courseApi = {
   learnerLessons: (
     slug: string,
   ): Promise<{
-    course: { id: string; title: string; slug: string; programming_language?: "csharp" | "java" };
+    course: { id: string; title: string; slug: string; programming_language?: "csharp" | "java" | "python" };
     chapters: Array<{
       id: string;
       title: string;
@@ -866,7 +866,7 @@ export const courseApi = {
     );
   },
   create: (payload: {
-    programming_language?: "csharp" | "java";
+    programming_language?: "csharp" | "java" | "python";
     title: string;
     slug: string;
     description?: string;
@@ -1314,6 +1314,7 @@ export const codeExerciseApi = {
   ) => {
     const params = new URLSearchParams();
     if (filters.search) params.set("search", filters.search);
+    if (filters.language) params.set("language", filters.language);
     if (filters.course_id) params.set("course_id", filters.course_id);
     if (filters.chapter_id) params.set("chapter_id", filters.chapter_id);
     if (filters.lesson_id) params.set("lesson_id", filters.lesson_id);

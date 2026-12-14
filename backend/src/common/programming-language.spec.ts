@@ -16,7 +16,7 @@ describe('Programming language API contract', () => {
     whitelist: true,
     forbidNonWhitelisted: true,
   });
-  it.each([null, '', 'C#', 'Java', 'python', ['java']])(
+  it.each([null, '', 'C#', 'Java', 'ruby', ['java']])(
     'rejects invalid language %j even when optional',
     async (value) => {
       expect(() => parseProgrammingLanguage(value)).toThrow();
@@ -39,7 +39,7 @@ describe('Programming language API contract', () => {
       }
     },
   );
-  it.each([undefined, ProgrammingLanguage.CSHARP, ProgrammingLanguage.JAVA])(
+  it.each([undefined, ProgrammingLanguage.CSHARP, ProgrammingLanguage.JAVA, ProgrammingLanguage.PYTHON])(
     'accepts omitted or supported metadata %j',
     async (value) => {
       expect(parseProgrammingLanguage(value)).toBe(value);

@@ -96,7 +96,7 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
   const [courseId, setCourseId] = useState("");
   const [chapterId, setChapterId] = useState("");
 
-  const [courses, setCourses] = useState<CourseOption[]>([]);
+  const [courses, setCourses] = useState<Array<CourseOption & { programming_language?: "csharp" | "java" | "python" }>>([]);
   const [chapters, setChapters] = useState<ChapterOption[]>([]);
   const [lessons, setLessons] = useState<LessonOption[]>([]);
 
@@ -266,6 +266,12 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
   };
 
   const language = codeLanguageInfo(form.language);
+  const selectedCourseLanguage = courses.find((course) => course.id === courseId)?.programming_language ?? "csharp";
+  const availableLanguages = CODE_LANGUAGE_OPTIONS.filter((option) =>
+    selectedCourseLanguage === "csharp"
+      ? option.value === "csharp" || option.value === "javascript"
+      : option.value === selectedCourseLanguage,
+  );
 
   // Đổi ngôn ngữ: mã khởi đầu còn trống hoặc vẫn là mẫu của ngôn ngữ cũ
   // thì thay bằng mẫu của ngôn ngữ mới; mã do người soạn viết được giữ nguyên.
@@ -314,6 +320,10 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
 
     if (!form.lesson_id || form.title.trim().length < 3) {
       setError("Hãy chọn bài học và nhập tiêu đề ít nhất 3 ký tự.");
+      return;
+    }
+    if (!availableLanguages.some((option) => option.value === form.language)) {
+      setError("Ngôn ngữ bài thực hành phải phù hợp với khóa học.");
       return;
     }
 
@@ -516,6 +526,7 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
         </p>
       )}
 
+
       {preview ? (
         // XEM TRƯỚC NỘI DUNG HỌC VIÊN
         <div className="space-y-5">
@@ -603,21 +614,18 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
                 <select
                   value={courseId}
                   onChange={(event) => {
-                    const selectedCourse = courses.find(item => item.id === event.target.value);
-                    const nextLanguage = selectedCourse?.programming_language === "java" ? "java" : "csharp";
-                    if (languageLocked && form.language !== nextLanguage && !(nextLanguage === "csharp" && form.language === "javascript")) {
-                      setError("Không thể chuyển bài đã xuất bản sang khóa học khác ngôn ngữ."); return;
-                    }
-                    if (!languageLocked && (form.language === "java" || nextLanguage === "java")) {
-                      setForm(current => ({...current,language:nextLanguage,starter_code:!current.starter_code.trim() || current.starter_code.trim() === codeLanguageInfo(current.language).starterTemplate.trim() ? codeLanguageInfo(nextLanguage).starterTemplate : current.starter_code}));
-                      setDirty(true); setValidation(null);
-                    }
-                    setCourseId(event.target.value);
+                    const nextId = event.target.value;
+                    const nextCourse = courses.find((course) => course.id === nextId);
+                    setCourseId(nextId);
                     setChapterId("");
                     setChapters([]);
                     setLessons([]);
                     changeField("lesson_id", "");
+                    if (nextCourse?.programming_language === "python") changeLanguage("python");
+                    else if (nextCourse?.programming_language === "java") changeLanguage("java");
+                    else if (form.language === "python" || form.language === "java") changeLanguage("csharp");
                   }}
+                  disabled={languageLocked}
                   className={inputClass}
                 >
                   <option value="">Chọn khóa học</option>
@@ -713,7 +721,7 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
                 disabled={languageLocked}
                 className={inputClass}
               >
-                {CODE_LANGUAGE_OPTIONS.filter(option => courses.find(course => course.id === courseId)?.programming_language === "java" ? option.value === "java" : option.value !== "java").map((option) => (
+                {availableLanguages.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>

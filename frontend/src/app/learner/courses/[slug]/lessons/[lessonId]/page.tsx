@@ -744,7 +744,7 @@ export default function LearnerLessonPage() {
   const [databaseCourseTitle, setDatabaseCourseTitle] = useState<string | null>(
     null,
   );
-  const [databaseCourseLanguage, setDatabaseCourseLanguage] = useState<"csharp" | "java">("csharp");
+  const [databaseCourseLanguage, setDatabaseCourseLanguage] = useState<"csharp" | "java" | "python">("csharp");
   const [databaseChapters, setDatabaseChapters] = useState<
     LearnerLessonChapter[] | null
   >(null);

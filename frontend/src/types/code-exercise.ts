@@ -11,6 +11,7 @@ export type CodeExerciseLocation = {
 export type CodeExerciseListItem = {
   id: string;
   title: string;
+  language?: CodeLanguage;
   difficulty: CodeDifficulty;
   course: CodeExerciseLocation & { slug: string };
   chapter: CodeExerciseLocation;
@@ -28,6 +29,7 @@ export type CodeExerciseListResponse = {
 
 export type CodeExerciseFilters = {
   search?: string;
+  language?: CodeLanguage;
   course_id?: string;
   chapter_id?: string;
   lesson_id?: string;

@@ -117,7 +117,7 @@ export default function LearnerDashboardPage() {
   const quickLinks = [
     {
       title: "Khám phá khóa học",
-      description: "Tìm khóa học C# phù hợp để bắt đầu.",
+      description: "Tìm khóa học lập trình phù hợp để bắt đầu.",
       href: "/learner/courses",
       icon: Compass,
     },
@@ -129,7 +129,7 @@ export default function LearnerDashboardPage() {
     },
     {
       title: "AI Tutor",
-      description: "Nhận hỗ trợ khi học C# và lập trình.",
+      description: "Nhận hỗ trợ khi học lập trình.",
       href: "/learner/ai-tutor",
       icon: Bot,
     },
