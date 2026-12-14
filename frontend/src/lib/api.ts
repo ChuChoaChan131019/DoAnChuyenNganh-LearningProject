@@ -562,6 +562,11 @@ export const catalogApi = {
 };
 
 export const courseApi = {
+  runLessonCode: (slug: string, lessonId: string, code: string, stdin = "") =>
+    request<import("../types/code-exercise").CodeRunResponse>(
+      `/api/v1/learner/courses/${encodeURIComponent(slug)}/lessons/${encodeURIComponent(lessonId)}/run`,
+      { method: "POST", body: JSON.stringify({ code, stdin }) },
+    ),
   list: (): Promise<import("../types/learning-content").Course[]> => {
     return request("/api/v1/courses");
   },
@@ -589,7 +594,7 @@ export const courseApi = {
     reviewed_at: string | null;
     is_ai_generated: boolean;
     chapter: { id: string; title: string };
-    course: { id: string; title: string; slug: string };
+    course: { id: string; title: string; slug: string; programming_language?: "csharp" | "java" };
     exercises: Array<{
       id: string;
       content: string;
@@ -751,7 +756,7 @@ export const courseApi = {
   learnerLessons: (
     slug: string,
   ): Promise<{
-    course: { id: string; title: string; slug: string };
+    course: { id: string; title: string; slug: string; programming_language?: "csharp" | "java" };
     chapters: Array<{
       id: string;
       title: string;
@@ -861,6 +866,7 @@ export const courseApi = {
     );
   },
   create: (payload: {
+    programming_language?: "csharp" | "java";
     title: string;
     slug: string;
     description?: string;

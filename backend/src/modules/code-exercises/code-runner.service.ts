@@ -1,7 +1,8 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { CsharpRunnerService } from './csharp-runner.service.js';
 import { JavascriptRunnerService } from './javascript-runner.service.js';
+import { JavaRunnerService } from './java-runner.service.js';
 import type { CodeRunResult } from './docker-code-runner.js';
 
 export const CODE_LANGUAGES = ['csharp', 'javascript', 'java'] as const;
@@ -20,6 +21,7 @@ export class CodeRunnerService {
   constructor(
     private readonly csharp: CsharpRunnerService,
     private readonly javascript: JavascriptRunnerService,
+    private readonly java: JavaRunnerService,
   ) {}
 
   run(
@@ -33,7 +35,7 @@ export class CodeRunnerService {
       case 'javascript':
         return this.javascript.run(code, stdin);
       case 'java':
-        throw new ConflictException('Java chỉ hỗ trợ bản nháp; Java Runner chưa sẵn sàng.');
+        return this.java.run(code, stdin);
       default:
         throw new BadRequestException('Ngôn ngữ lập trình không được hỗ trợ');
     }

@@ -1,4 +1,4 @@
-import { requireCsharpCapability } from '../../common/programming-language.js';
+import { requireCourseCapability } from '../../common/programming-language.js';
 import {
   BadRequestException,
   HttpException,
@@ -426,17 +426,17 @@ export class AiService {
     const courseLessons = context.chapters
       .map(
         (chapter) =>
-          `${chapter.course?.title} / ${chapter.title}: ${(chapter.lessons ?? []).map((lesson: any) => `\n- ${lesson.title}\n  ${(lesson.content || '').slice(0, 3500)}\n  Code: ${(lesson.code_example || '').slice(0, 1200)}`).join('')}`,
+          `${chapter.course?.title} [${chapter.course?.programming_language}] / ${chapter.title}: ${(chapter.lessons ?? []).map((lesson: any) => `\n- ${lesson.title}\n  ${(lesson.content || '').slice(0, 3500)}\n  Code: ${(lesson.code_example || '').slice(0, 1200)}`).join('')}`,
       )
       .join('\n');
     const systemPrompt = `You are a focused AI tutor for the published lessons in this learning platform.
 Available courses: ${context.courses.map((course) => course.title).join(', ')}
 Published lessons and content:
 ${courseLessons.slice(0, 30000)}
-Questions about C#, .NET, programming concepts, or any lesson title above are related, including broad questions such as "C# là gì?".
-Only refuse when the question is clearly unrelated to programming or these lessons. If the lesson content is brief, explain using the lesson title and established C# fundamentals without inventing course-specific facts.
+Questions about C#, .NET, Java, the JVM, programming concepts, or any lesson title above are related, including broad questions such as "C# là gì?".
+Only refuse when the question is clearly unrelated to programming or these lessons. If the lesson content is brief, explain using the lesson title and fundamentals of the course language (C#/.NET or Java/JVM) without inventing course-specific facts.
 For unrelated questions, reply exactly: "Câu hỏi này không liên quan đến nội dung các bài học hiện có. Hãy hỏi về kiến thức trong các bài học nhé."
-Be concise, answer directly, and use short C# examples only when useful. Maximum 400 words. Format with short paragraphs and Markdown when helpful.`;
+Be concise, answer directly, and use short examples in the source course language only when useful; never substitute C# APIs for Java or vice versa. Maximum 400 words. Format with short paragraphs and Markdown when helpful.`;
 
     if (this.isGeminiConfigured()) {
       for (const model of [
@@ -531,7 +531,7 @@ Be concise, answer directly, and use short C# examples only when useful. Maximum
     if (courseError)
       throw new InternalServerErrorException('Unable to load course');
     if (!course) throw new NotFoundException('Course not found');
-    requireCsharpCapability(course.programming_language);
+    requireCourseCapability(course.programming_language);
 
     const { data: chapter, error: chapterError } = await supabase
       .from('chapters')
@@ -551,7 +551,7 @@ Be concise, answer directly, and use short C# examples only when useful. Maximum
       body.course_id,
       body.chapter_id,
     );
-    const prompt = `Create a Vietnamese ${body.content_type} for a C#/.NET learning platform. Return only a JSON object with string fields "title", "content", and "code_example". "content" must be useful Markdown prose with headings, explanation, learning objectives, and a practical example. "code_example" must contain a valid C# example without Markdown fences. Keep the content around ${body.word_count} Vietnamese words. Do not invent facts about the course.\nCourse: ${course.title}. ${course.description ?? ''}\nChapter: ${chapter.title}. ${chapter.description ?? ''}\nLesson title: ${body.title}\nTopic: ${body.topic}\nLevel: ${body.level}\nAdditional instructions: ${body.instructions ?? 'None'}`;
+    const prompt = `Create a Vietnamese ${body.content_type} for a ${course.programming_language === 'java' ? 'Java 21/JVM' : 'C#/.NET'} learning platform. Return only a JSON object with string fields "title", "content", and "code_example". "content" must be useful Markdown prose with headings, explanation, learning objectives, and a practical example. "code_example" must contain a valid ${course.programming_language === 'java' ? 'Java 21 example using public class Main and public static void main(String[] args)' : 'C# example'} without Markdown fences. Keep the content around ${body.word_count} Vietnamese words. Do not invent facts about the course.\nCourse: ${course.title}. ${course.description ?? ''}\nChapter: ${chapter.title}. ${chapter.description ?? ''}\nLesson title: ${body.title}\nTopic: ${body.topic}\nLevel: ${body.level}\nAdditional instructions: ${body.instructions ?? 'None'}`;
 
     if (!this.isGeminiConfigured())
       throw new ServiceUnavailableException(
@@ -1017,7 +1017,7 @@ ${boundedContext}
     if (courseError)
       throw new InternalServerErrorException('Unable to load course');
     if (!course) throw new NotFoundException('Course not found');
-    requireCsharpCapability(course.programming_language);
+    requireCourseCapability(course.programming_language);
 
     const chapterQuery = supabase
       .from('chapters')

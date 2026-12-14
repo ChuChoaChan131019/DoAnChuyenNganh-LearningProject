@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { useTutorContext } from "@/contexts/tutor-context";
 import type { LessonActivityResponse } from "@/types/learner-overview";
+import { codeLanguageInfo } from "@/lib/code-language";
 
 // DỮ LIỆU ĐỒNG BỘ TRỰC TIẾP TỪ PAGE_7.TSX
 type LessonCoursePreview = {
@@ -743,6 +744,7 @@ export default function LearnerLessonPage() {
   const [databaseCourseTitle, setDatabaseCourseTitle] = useState<string | null>(
     null,
   );
+  const [databaseCourseLanguage, setDatabaseCourseLanguage] = useState<"csharp" | "java">("csharp");
   const [databaseChapters, setDatabaseChapters] = useState<
     LearnerLessonChapter[] | null
   >(null);
@@ -765,6 +767,7 @@ export default function LearnerLessonPage() {
       .then((response) => {
         if (isActive) {
           setDatabaseCourseTitle(response.course.title);
+          setDatabaseCourseLanguage(response.course.programming_language ?? "csharp");
           setDatabaseChapters(response.chapters);
           setLoadError(null);
           setLoadedSlug(slug);
@@ -1061,14 +1064,16 @@ export default function LearnerLessonPage() {
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
-  const handleRunCode = () => {
-    setHasRun(true);
-    setIsRunning(true);
-    setConsoleOutput("Đang biên dịch bằng .NET SDK (Roslyn)...");
-    setTimeout(() => {
-      setIsRunning(false);
-      setConsoleOutput(currentLesson.defaultOutput);
-    }, 600);
+  const handleRunCode = async () => {
+    if (!databaseLesson || isRunning) return;
+    setHasRun(true); setIsRunning(true);
+    setConsoleOutput("Đang biên dịch và thực thi mã nguồn...");
+    try {
+      const result = await courseApi.runLessonCode(slug, databaseLesson.id, activeLessonCode);
+      setConsoleOutput([result.stdout, result.stderr, result.status === "success" ? "" : `Trạng thái: ${result.status}`].filter(Boolean).join("\n") || "Chương trình kết thúc, không có dữ liệu đầu ra.");
+    } catch (error) {
+      setConsoleOutput(error instanceof Error ? error.message : "Không thể chạy mã nguồn.");
+    } finally { setIsRunning(false); }
   };
 
   // Lấy bài test liên quan
@@ -1411,7 +1416,7 @@ export default function LearnerLessonPage() {
                       </div>
                       <div className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300 border border-slate-750">
                         <Code2 className="h-3.5 w-3.5 text-[#F7444E]" />
-                        <span>Program.cs</span>
+                        <span>{codeLanguageInfo(databaseCourseLanguage).fileName}</span>
                       </div>
                     </div>
 

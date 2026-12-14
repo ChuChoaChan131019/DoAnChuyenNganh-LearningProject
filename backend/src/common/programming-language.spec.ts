@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ProgrammingLanguage,
   parseProgrammingLanguage,
-  requireCsharpCapability,
+  requireCourseCapability,
 } from './programming-language.js';
 import { CreateCourseDto } from '../modules/courses/dto/create-course.dto.js';
 import { UpdateCourseDto } from '../modules/courses/dto/update-course.dto.js';
@@ -55,12 +55,11 @@ describe('Programming language API contract', () => {
       ).resolves.toBeInstanceOf(CreateCourseDto);
     },
   );
-  it.each([undefined, null, 'java', 'unknown'])(
+  it.each([undefined, null, 'unknown'])(
     'fails closed before selecting a runner for %j',
     (value) => {
-      expect(() => requireCsharpCapability(value)).toThrow();
+      expect(() => requireCourseCapability(value)).toThrow();
     },
   );
-  it('retains the Csharp capability', () =>
-    expect(() => requireCsharpCapability('csharp')).not.toThrow());
+  it.each(['csharp','java'])('supports course capability %s', language => expect(requireCourseCapability(language)).toBe(language));
 });

@@ -141,6 +141,7 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
             id: String(course.id),
             title: course.title,
             slug: course.slug,
+            programming_language: course.programming_language,
           })),
         );
 
@@ -602,6 +603,15 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
                 <select
                   value={courseId}
                   onChange={(event) => {
+                    const selectedCourse = courses.find(item => item.id === event.target.value);
+                    const nextLanguage = selectedCourse?.programming_language === "java" ? "java" : "csharp";
+                    if (languageLocked && form.language !== nextLanguage && !(nextLanguage === "csharp" && form.language === "javascript")) {
+                      setError("Không thể chuyển bài đã xuất bản sang khóa học khác ngôn ngữ."); return;
+                    }
+                    if (!languageLocked && (form.language === "java" || nextLanguage === "java")) {
+                      setForm(current => ({...current,language:nextLanguage,starter_code:!current.starter_code.trim() || current.starter_code.trim() === codeLanguageInfo(current.language).starterTemplate.trim() ? codeLanguageInfo(nextLanguage).starterTemplate : current.starter_code}));
+                      setDirty(true); setValidation(null);
+                    }
                     setCourseId(event.target.value);
                     setChapterId("");
                     setChapters([]);
@@ -703,7 +713,7 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
                 disabled={languageLocked}
                 className={inputClass}
               >
-                {CODE_LANGUAGE_OPTIONS.map((option) => (
+                {CODE_LANGUAGE_OPTIONS.filter(option => courses.find(course => course.id === courseId)?.programming_language === "java" ? option.value === "java" : option.value !== "java").map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>

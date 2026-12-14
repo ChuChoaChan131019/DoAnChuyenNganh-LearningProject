@@ -10,18 +10,21 @@ import { LearnerCodeExercisesController } from './learner-code-exercises.control
 import { LearnerCodeExercisesService } from './learner-code-exercises.service.js';
 import { CsharpRunnerService } from './csharp-runner.service.js';
 import { JavascriptRunnerService } from './javascript-runner.service.js';
+import { JavaRunnerService } from './java-runner.service.js';
 import { CodeRunnerService } from './code-runner.service.js';
 import { CodeExercisePublishService } from './code-exercise-publish.service.js';
 import { CodeExerciseGradingService } from './code-exercise-grading.service.js';
+import { LearnerLessonCodeController } from './learner-lesson-code.controller.js';
 
 @Module({
   imports: [SupabaseModule],
-  controllers: [CodeExercisesController, LearnerCodeExercisesController],
+  controllers: [CodeExercisesController, LearnerCodeExercisesController, LearnerLessonCodeController],
   providers: [
     CodeExercisesService,
     LearnerCodeExercisesService,
     CsharpRunnerService,
     JavascriptRunnerService,
+    JavaRunnerService,
     CodeRunnerService,
     JwtAuthGuard,
     RolesGuard,

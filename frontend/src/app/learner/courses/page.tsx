@@ -17,6 +17,7 @@ const GRADIENTS = [
 ];
 
 export default function BrowseCoursesPage() {
+  const [courseLanguage, setCourseLanguage] = useState("");
   const [activeFilter, setActiveFilter] = useState("Tất cả");
   const [searchQuery, setSearchQuery] = useState("");
   const loadPage = useCallback(
@@ -24,6 +25,7 @@ export default function BrowseCoursesPage() {
       catalogApi.page<Course>("courses", {
         page,
         page_size,
+        programming_language: courseLanguage || undefined,
         search: searchQuery,
         level: (
           {
@@ -33,11 +35,11 @@ export default function BrowseCoursesPage() {
           } as Record<string, string>
         )[activeFilter],
       }),
-    [searchQuery, activeFilter],
+    [searchQuery, activeFilter, courseLanguage],
   );
   const paging = useServerPagination(loadPage, {
     pageSize: 9,
-    resetKey: JSON.stringify([searchQuery, activeFilter]),
+    resetKey: JSON.stringify([searchQuery, activeFilter, courseLanguage]),
   });
   const { pageItems: visibleCourses, isLoading, error } = paging;
 
@@ -64,6 +66,9 @@ export default function BrowseCoursesPage() {
           />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <select aria-label="Ngôn ngữ khóa học" value={courseLanguage} onChange={event=>setCourseLanguage(event.target.value)} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs">
+            <option value="">Tất cả ngôn ngữ</option><option value="csharp">C#</option><option value="java">Java</option>
+          </select>
           {FILTERS.map((filter) => (
             <button
               key={filter}

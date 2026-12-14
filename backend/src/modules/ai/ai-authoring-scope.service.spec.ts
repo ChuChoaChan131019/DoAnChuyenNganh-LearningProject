@@ -45,10 +45,14 @@ function setup(empty = false, language = 'csharp') {
 
 describe('AI authoring course/chapter/lesson scopes', () => {
   afterEach(() => vi.unstubAllGlobals());
-  it('blocks Java authoring AI before calling a provider', async () => {
-    const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
-    await expect(setup(false, 'java').service.generateAuthoringQuestions(base, 'actor')).rejects.toMatchObject({ status: 409 });
-    expect(fetchMock).not.toHaveBeenCalled();
+  it('generates Java questions from server course metadata without Csharp source labels', async () => {
+    const fetchMock=vi.fn().mockResolvedValue(gemini([{...question,source_lesson_id:lessonA}]));
+    vi.stubGlobal('fetch',fetchMock);
+    const result=await setup(false,'java').service.generateAuthoringQuestions(base,'actor');
+    expect(result.questions).toHaveLength(1);
+    const prompt=JSON.stringify(fetchMock.mock.calls[0][1]);
+    expect(prompt).toContain('Java 21 / JVM');
+    expect(prompt).not.toContain('C# / .NET');
   });
   it('generates from a course and derives each placement from a verified source lesson', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(gemini([{ ...question, source_lesson_id: lessonB }])));

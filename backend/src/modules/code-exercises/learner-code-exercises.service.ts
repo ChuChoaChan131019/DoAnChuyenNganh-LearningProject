@@ -1,5 +1,4 @@
 import {
-  ExecutionLanguage,
   parseExecutionLanguage,
   parseProgrammingLanguage,
   requireRunnableExecutionLanguage,
@@ -44,7 +43,7 @@ type LearnerExerciseRow = {
   requires_resubmission: boolean;
   last_saved_at: string | null;
   published_updated_at: string;
-  language: 'csharp' | 'javascript';
+  language: 'csharp' | 'javascript' | 'java';
   course_programming_language: 'csharp' | 'java';
 };
 
@@ -88,8 +87,6 @@ export class LearnerCodeExercisesService {
     const language = parseExecutionLanguage(query.language ?? query.programming_language);
     parseProgrammingLanguage(query.course_programming_language);
     if (query.language !== undefined && query.programming_language !== undefined && query.language !== query.programming_language) throw new BadRequestException('Bộ lọc ngôn ngữ mâu thuẫn.');
-    if (language === ExecutionLanguage.JAVA)
-      return { items: [], next_cursor: null };
     const cursor = decodeCodeExerciseCursor(query.cursor);
     const pageSize = query.limit ?? 20;
     const { data, error } = await this.supabaseService
