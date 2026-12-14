@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { BookPlus, ChevronDown, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 
 const roleLabels = {
@@ -88,6 +89,12 @@ export function UserMenu() {
             <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
             <p className="truncate text-xs text-slate-500">{user?.email}</p>
           </div>
+          {role === 'learner' && (
+            <Link href="/learner/course-requests" role="menuitem" onClick={() => setIsOpen(false)}
+              className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-600">
+              <BookPlus className="h-4 w-4" /> Yêu cầu môn học
+            </Link>
+          )}
           <button
             type="button"
             role="menuitem"

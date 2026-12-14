@@ -17,6 +17,7 @@ import { LearnerOverviewModule } from './modules/learner-overview/learner-overvi
 import { AuthoringNotificationsModule } from './modules/authoring-notifications/authoring-notifications.module.js';
 import { UserNotificationsModule } from './modules/user-notifications/user-notifications.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { CourseRequestsModule } from './modules/course-requests/course-requests.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
     AuthoringNotificationsModule,
     UserNotificationsModule,
     CatalogModule,
+    CourseRequestsModule,
   ],
 
   controllers: [AppController],
