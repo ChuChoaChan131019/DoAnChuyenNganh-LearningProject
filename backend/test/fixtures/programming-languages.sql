@@ -21,7 +21,8 @@ CREATE TABLE public.lessons (
  id uuid PRIMARY KEY,chapter_id uuid REFERENCES public.chapters(id),title text,content text,code_example text,
  estimated_duration_minutes integer DEFAULT 15,is_required boolean DEFAULT true,counts_toward_progress boolean DEFAULT true,
  status text DEFAULT 'draft',order_index integer DEFAULT 1,is_ai_generated boolean DEFAULT false,
- created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now(),version integer DEFAULT 1
+ created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now(),version integer DEFAULT 1,
+ created_by uuid REFERENCES public.profiles(id),updated_by uuid REFERENCES public.profiles(id)
 );
 CREATE TABLE public.materials(id uuid PRIMARY KEY,lesson_id uuid REFERENCES public.lessons(id));
 CREATE TABLE public.discussion_posts(id uuid PRIMARY KEY,chapter_id uuid REFERENCES public.chapters(id),lesson_id uuid REFERENCES public.lessons(id));

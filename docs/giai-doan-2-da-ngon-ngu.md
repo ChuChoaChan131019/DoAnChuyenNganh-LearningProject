@@ -1,5 +1,7 @@
 # Giai đoạn 2 — nền tảng Java, tương thích C#/JavaScript
 
+> Đây là baseline PR #79 khi Java chỉ draft. Phần mở Runner và học Java được mô tả tại [luồng học Java](java-learning.md). Không chạy lại migration Giai đoạn 2 sau migration mở Java.
+
 Ngày kiểm chứng: 14/12/2026. Bản tích hợp dùng origin/main 4a312d182cf3da363b43bdd2ca4520f7e740f110, gồm JavaScript từ 697af87 qua PR #78. Đây là nền tảng metadata/API; Java chưa có Runner, AI hoặc giao diện chọn Java.
 
 ## Kết luận review

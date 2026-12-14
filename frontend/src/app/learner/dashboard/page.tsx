@@ -178,7 +178,7 @@ export default function LearnerDashboardPage() {
           </h1>
 
           <p className="mt-2 text-sm text-slate-500">
-            Tiến độ được tổng hợp từ lesson, quiz và bài thực hành C#.
+            Tiến độ được tổng hợp từ bài học, quiz và bài thực hành lập trình.
           </p>
         </div>
 
@@ -287,7 +287,7 @@ export default function LearnerDashboardPage() {
                   ? "Tiếp tục đọc bài học."
                   : continueItem.kind === "quiz"
                     ? "Tiếp tục làm bài kiểm tra."
-                    : "Tiếp tục bài thực hành C#."}
+                    : "Tiếp tục bài thực hành lập trình."}
               </p>
             </div>
 

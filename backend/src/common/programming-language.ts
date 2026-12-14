@@ -19,10 +19,10 @@ export function parseExecutionLanguage(value: unknown): ExecutionLanguage | unde
   return value as ExecutionLanguage;
 }
 
-export function requireRunnableExecutionLanguage(value: unknown): 'csharp' | 'javascript' {
+export function requireRunnableExecutionLanguage(value: unknown): 'csharp' | 'javascript' | 'java' {
   const language = parseExecutionLanguage(value);
-  if (language === undefined || language === ExecutionLanguage.JAVA) {
-    throw new ConflictException('Ngôn ngữ thực thi chưa khả dụng; Java chỉ hỗ trợ bản nháp trong giai đoạn 2.');
+  if (language === undefined) {
+    throw new ConflictException('Thiếu metadata ngôn ngữ thực thi của revision.');
   }
   return language;
 }
@@ -41,10 +41,8 @@ export function parseProgrammingLanguage(
 }
 
 /** Use server-side course/revision metadata, never a learner's runner choice. */
-export function requireCsharpCapability(value: unknown): void {
-  if (value !== ProgrammingLanguage.CSHARP) {
-    throw new ConflictException(
-      'Java chỉ hỗ trợ bản nháp trong giai đoạn 2; chức năng này chưa khả dụng.',
-    );
-  }
+export function requireCourseCapability(value: unknown): ProgrammingLanguage {
+  const language = parseProgrammingLanguage(value);
+  if (!language) throw new ConflictException('Thiếu metadata ngôn ngữ khóa học.');
+  return language;
 }

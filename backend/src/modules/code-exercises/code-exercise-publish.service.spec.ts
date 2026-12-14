@@ -66,12 +66,12 @@ function setup() {
 }
 
 describe('C04 reference solution validation and publication', () => {
-  it('blocks Java validation and publication before running a reference solution', async () => {
-    const { service, detail, run, rpc } = setup();
-    detail.revision.programming_language = 'java';
-    await expect(service.validate('exercise-1', actor, 1)).rejects.toMatchObject({ status: 409 });
-    await expect(service.publish('exercise-1', actor, 1)).rejects.toMatchObject({ status: 409 });
-    expect(run).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled();
+  it('validates and publishes Java using the server revision language',async()=>{
+    const {service,detail,run,rpc}=setup();
+    detail.language='java';detail.revision.programming_language='java';
+    await service.publish('exercise-1',actor,1);
+    expect(run.mock.calls.every(call=>(call as unknown[])[2]==='java')).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('publish_code_exercise_draft',expect.objectContaining({p_revision_id:detail.revision.id,p_expected_edit_version:1}));
   });
   it('runs every public and hidden input before allowing publication', async () => {
     const { service, run } = setup();

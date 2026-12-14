@@ -115,7 +115,7 @@ const MENU_DATA: NavGroup[] = [
         icon: Hammer,
       },
       {
-        label: "Phòng thực hành C#",
+        label: "Phòng thực hành lập trình",
         href: "/content-manager/code-exercises",
         icon: Hammer,
       },

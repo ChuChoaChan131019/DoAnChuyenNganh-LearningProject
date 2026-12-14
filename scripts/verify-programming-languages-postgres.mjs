@@ -1610,7 +1610,69 @@ try {
       );
     },
   );
+  if (process.argv.includes('--java-ready')) {
+    await check('Java activation preserves data, RPC OIDs, ACLs and Csharp/JavaScript snapshots',async()=>{
+      const previous=await capture();
+      const metadata=(await admin.query("SELECT oid,proacl::text,prosecdef,proconfig FROM pg_proc WHERE oid IN ('private.phase2_language_row_guard()'::regprocedure,'private.phase2_rpc_entry(text,uuid,uuid,integer)'::regprocedure,'public.list_learner_code_exercises_languages(uuid,text,uuid,uuid,uuid,text,text,timestamptz,uuid,integer,text,text)'::regprocedure) ORDER BY oid")).rows;
+      await admin.query(await sql('20261214045309_enable_java_learning.sql'));
+      assert.deepEqual(await capture(),previous);
+      const next=(await admin.query('SELECT oid,proacl::text,prosecdef,proconfig FROM pg_proc WHERE oid=ANY($1::oid[]) ORDER BY oid',[metadata.map(row=>row.oid)])).rows;
+      assert.deepEqual(next,metadata);
+    });
+    await check('Java course/lesson/question/quiz publication becomes available with language boundaries retained',async()=>{
+      await service.query("UPDATE courses SET status='published' WHERE id=$1",[javaCourse]);
+      await service.query("UPDATE chapters SET status='published' WHERE id=$1",[javaChapter]);
+      await service.query("UPDATE lessons SET status='published' WHERE id=$1",[javaLesson]);
+      await service.query("INSERT INTO questions(id,course_id,chapter_id,lesson_id,content,status) VALUES($1,$2,$3,$4,'Java JVM fixture','approved')",[uuid(650),javaCourse,javaChapter,javaLesson]);
+      await service.query("INSERT INTO quizzes(id,course_id,chapter_id,title,is_active) VALUES($1,$2,$3,'Java quiz',true)",[uuid(651),javaCourse,javaChapter]);
+      await service.query('INSERT INTO quiz_questions(quiz_id,question_id) VALUES($1,$2)',[uuid(651),uuid(650)]);
+      await rejected(service,'INSERT INTO quiz_questions(quiz_id,question_id) VALUES($1,$2)',[uuid(651),uuid(301)],'23514');
+      await rejected(service,"UPDATE code_exercises SET language='csharp' WHERE id=$1",[javaDraft.id],'23514');
+      const page=(await service.query("SELECT content_catalog_page_languages('courses',$1,'{\"programming_language\":\"java\"}') result",[learner])).rows[0].result;
+      assert.equal(page.items.length,1);assert.equal(page.items[0].id,javaCourse);
+    });
+    await check('real Java Runner grades public/hidden cases; publish, Save, Run, Hint, Submit complete the same revision',async()=>{
+      const source='import java.util.Scanner; public class Main { public static void main(String[] args) { var s=new Scanner(System.in); System.out.println(s.nextLong()+s.nextLong()); } }';
+      javaDraft=await save(service,{...payload(javaLesson),solution_code:source},javaDraft.id,javaDraft.edit_version);
+      const {JavaRunnerService}=await import('../backend/dist/modules/code-exercises/java-runner.service.js');
+      const runner=new JavaRunnerService();
+      for(const test of payload().test_cases) {
+        const run=await runner.run(source,test.input);
+        assert.equal(run.status,'success');assert.equal(run.stdout.trim(),test.expected_output);
+      }
+      await service.query('SELECT publish_code_exercise_draft($1,$2,$3,$4)',[actor,javaDraft.id,javaDraft.revision_id,javaDraft.edit_version]);
+      const page=(await service.query("SELECT * FROM list_learner_code_exercises_languages($1,p_language=>'java',p_limit=>1)",[learner])).rows;
+      assert.equal(page.length,1);assert.equal(page[0].language,'java');
+      await service.query('SELECT save_learner_code_progress($1,$2,$3,0)',[learner,javaDraft.id,source]);
+      await service.query('SELECT record_code_exercise_run_for_revision($1,$2,$3)',[learner,javaDraft.id,javaDraft.revision_id]);
+      await service.query('SELECT open_code_exercise_hint($1,$2,1)',[learner,javaDraft.id]);
+      await service.query('SELECT submit_code_exercise($1,$2,$3,$4,2,2,$5::jsonb)',[learner,javaDraft.id,javaDraft.revision_id,source,'[]']);
+      const p=(await service.query('SELECT completed_revision_id,run_count,highest_hint_level FROM code_exercise_progress WHERE learner_id=$1 AND exercise_id=$2',[learner,javaDraft.id])).rows[0];
+      assert.equal(p.completed_revision_id,javaDraft.revision_id);assert.equal(p.highest_hint_level,1);assert.equal(p.run_count,1);
+      await rejected(service,"UPDATE code_exercises SET language='javascript' WHERE id=$1",[javaDraft.id],'23514');
+      await rejected(service,"UPDATE code_exercise_revisions SET programming_language='csharp',edit_version=edit_version+1 WHERE id=$1",[javaDraft.revision_id],'23514');
+      await service.query('INSERT INTO learner_lesson_progress(learner_id,lesson_id,completed_at) VALUES($1,$2,now())',[learner,javaLesson]);
+      assert.equal((await service.query('SELECT count(*)::int n FROM code_exercise_submissions WHERE exercise_id=$1',[javascript.id])).rows[0].n,1);
+    });
+    await check('Java starter course imports only drafts and refuses duplicate imports; all code examples run',async()=>{
+      const {sql:seed}=await import('../database/seeds/prepare-java-fundamentals.mjs');
+      await admin.query(seed);
+      const seeded=(await service.query("SELECT id FROM courses WHERE slug='lap-trinh-java-co-ban'")).rows[0].id;
+      const lessons=(await service.query('SELECT l.* FROM lessons l JOIN chapters ch ON ch.id=l.chapter_id WHERE ch.course_id=$1',[seeded])).rows;
+      assert.equal(lessons.length,12);assert.ok(lessons.every(l=>l.status==='draft'));
+      const {JavaRunnerService}=await import('../backend/dist/modules/code-exercises/java-runner.service.js');
+      const runner=new JavaRunnerService();
+      for(const lesson of lessons) assert.equal((await runner.run(lesson.code_example)).status,'success',lesson.title);
+      const exercises=(await service.query('SELECT r.id,r.solution_code FROM code_exercise_revisions r JOIN code_exercises e ON e.id=r.exercise_id JOIN lessons l ON l.id=e.lesson_id JOIN chapters ch ON ch.id=l.chapter_id WHERE ch.course_id=$1',[seeded])).rows;
+      assert.equal(exercises.length,4);
+      for(const exercise of exercises) for(const test of (await service.query('SELECT input_text,expected_output FROM code_test_cases WHERE revision_id=$1',[exercise.id])).rows){
+        const result=await runner.run(exercise.solution_code,test.input_text);assert.equal(result.status,'success');assert.equal(result.stdout.trim(),test.expected_output);
+      }
+      await rejected(admin,seed,[],'P0001');await admin.query('ROLLBACK');
+    });
+  }
   const report = {
+    java_ready: process.argv.includes('--java-ready'),
     engine: (await admin.query("SELECT version() AS version")).rows[0].version,
     isolated: true,
     production_connections: 0,
@@ -1627,7 +1689,7 @@ try {
   console.log(JSON.stringify(report, null, 2));
   await mkdir(new URL("../.gstack/", import.meta.url), { recursive: true });
   await writeFile(
-    new URL("../.gstack/phase2-postgres-results.json", import.meta.url),
+    new URL(process.argv.includes('--java-ready') ? "../.gstack/java-postgres-results.json" : "../.gstack/phase2-postgres-results.json", import.meta.url),
     JSON.stringify(report, null, 2),
   );
   await writeFile(

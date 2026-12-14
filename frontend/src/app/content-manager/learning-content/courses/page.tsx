@@ -353,6 +353,7 @@ export default function CoursesPage() {
   const [editDescription, setEditDescription] = useState("");
   const [editLevel, setEditLevel] = useState<CourseLevel>("Beginner");
   const [editError, setEditError] = useState("");
+  const [courseLanguage, setCourseLanguage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -387,6 +388,7 @@ export default function CoursesPage() {
       catalogApi.page<Course>("courses", {
         page,
         page_size,
+        programming_language: courseLanguage || undefined,
         search: query,
         sort,
         level: (
@@ -398,11 +400,11 @@ export default function CoursesPage() {
         )[level],
         status: status === "Tất cả trạng thái" ? undefined : status,
       }),
-    [query, sort, level, status],
+    [query, sort, level, status, courseLanguage],
   );
   const coursePaging = useServerPagination(loadPage, {
     pageSize: 9,
-    resetKey: JSON.stringify([query, sort, level, status]),
+    resetKey: JSON.stringify([query, sort, level, status, courseLanguage]),
   });
   const {
     pageItems: filteredCourses,
@@ -506,6 +508,11 @@ export default function CoursesPage() {
         </div>
       </header>
       <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#dfe6df] bg-white p-4 shadow-[0_8px_18px_rgba(0,44,62,0.04)]">
+        <label className="text-sm text-slate-600">Ngôn ngữ
+          <select value={courseLanguage} onChange={event=>setCourseLanguage(event.target.value)} className="ml-2 rounded-xl border border-slate-200 p-2">
+            <option value="">Tất cả</option><option value="csharp">C#</option><option value="java">Java</option>
+          </select>
+        </label>
         <label className="relative min-w-[230px] flex-1">
           <span className="sr-only">Tìm khóa học</span>
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71878c]" />

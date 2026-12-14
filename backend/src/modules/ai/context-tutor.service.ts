@@ -171,7 +171,7 @@ export class ContextTutorService {
 
     let courseQuery = this.db
       .from('courses')
-      .select('id, title, slug')
+      .select('id, title, slug, programming_language')
       .eq('status', 'published');
 
     if (targetCourseId) {
@@ -268,7 +268,7 @@ export class ContextTutorService {
       const text = [
         `Bài học: ${lesson.title}`,
         lesson.content ?? '',
-        lesson.code_example ? `Ví dụ code C#:\n${lesson.code_example}` : '',
+        lesson.code_example ? `Ví dụ mã nguồn:\n${lesson.code_example}` : '',
       ]
         .filter(Boolean)
         .join('\n\n')
@@ -428,7 +428,7 @@ export class ContextTutorService {
     - Có thể minh họa bằng ví dụ nằm trong tài liệu.`
     }
 
-    KHÓA HỌC: ${scope.course.title}
+    NGÔN NGỮ KHÓA HỌC: ${scope.course.programming_language ?? 'csharp'}. Dùng đúng cú pháp và API của ngôn ngữ này; không thay Java/JVM bằng C#/.NET.\n    KHÓA HỌC: ${scope.course.title}
 
     ${
       dto.mode !== 'lesson' && dto.questionText

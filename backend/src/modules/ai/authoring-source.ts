@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
 type Source = {
-  course: { title: string };
+  course: { title: string; programming_language?: string };
   chapter: { title: string };
   lesson: {
     title: string;
@@ -43,7 +43,7 @@ export function buildAuthoringSource(
   if (!hasAuthoringLessonContent(source.lesson, minimum)) {
     throw new BadRequestException('Bài học chưa có đủ nội dung hoặc mã nguồn hữu ích để tạo câu hỏi.');
   }
-  const header = `Khóa học: ${source.course.title.slice(0, 400)}\nChương: ${source.chapter.title.slice(0, 400)}\nBài học: ${source.lesson.title.slice(0, 400)}\n`;
+  const header = `Ngôn ngữ: ${source.course.programming_language === 'java' ? 'Java 21 / JVM' : 'C# / .NET'}\nKhóa học: ${source.course.title.slice(0, 400)}\nChương: ${source.chapter.title.slice(0, 400)}\nBài học: ${source.lesson.title.slice(0, 400)}\n`;
   const blocks: Array<{ text: string; code: boolean; index: number }> = [];
   // Fenced blocks and the dedicated code example are indivisible.
   for (const block of content.match(
@@ -57,7 +57,7 @@ export function buildAuthoringSource(
   }
   if (code)
     blocks.push({
-      text: `Ví dụ mã nguồn:\n\`\`\`csharp\n${code}\n\`\`\``,
+      text: `Ví dụ mã nguồn:\n\`\`\`${source.course.programming_language === 'java' ? 'java' : 'csharp'}\n${code}\n\`\`\``,
       code: true,
       index: blocks.length,
     });
@@ -117,7 +117,7 @@ export type AuthoringLessonSource = {
 
 /** Keep the selected sources inside one prompt budget, preserving complete code blocks. */
 export function buildScopedAuthoringSource(
-  course: { title: string }, lessons: AuthoringLessonSource[], topic = '', minimum = 40,
+  course: { title: string; programming_language?: string }, lessons: AuthoringLessonSource[], topic = '', minimum = 40,
   limit = 20_000, maximumSources = 10,
 ) {
   const usable = lessons.filter(lesson => hasAuthoringLessonContent(lesson, minimum));

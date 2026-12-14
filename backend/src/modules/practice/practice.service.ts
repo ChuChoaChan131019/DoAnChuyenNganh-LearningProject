@@ -485,7 +485,7 @@ export class PracticeService {
 
     const { data: course, error: courseError } = await supabase
       .from('courses')
-      .select('id, title, description, status')
+      .select('id, title, description, status, programming_language')
       .eq('id', chapter.course_id)
       .maybeSingle();
     if (courseError) throw new InternalServerErrorException('Unable to load lesson course');
@@ -495,6 +495,7 @@ export class PracticeService {
 
     const lessonContext = [
       `Khóa học: ${course.title}`,
+      `Ngôn ngữ: ${course.programming_language ?? 'csharp'}. Chỉ tạo câu hỏi theo ngôn ngữ và nội dung nguồn này.`,
       course.description ? `Mô tả khóa học: ${course.description}` : '',
       `Chương: ${chapter.title}`,
       `Bài học: ${lesson.title}`,
@@ -531,7 +532,7 @@ export class PracticeService {
 
     const { data: course, error: courseError } = await supabase
       .from('courses')
-      .select('id, title, description, status')
+      .select('id, title, description, status, programming_language')
       .eq('id', chapter.course_id)
       .maybeSingle();
     if (courseError) throw new InternalServerErrorException('Unable to load lesson course');
@@ -541,6 +542,7 @@ export class PracticeService {
 
     const lessonContext = [
       `Khóa học: ${course.title}`,
+      `Ngôn ngữ: ${course.programming_language ?? 'csharp'}. Chỉ tạo câu hỏi theo ngôn ngữ và nội dung nguồn này.`,
       course.description ? `Mô tả khóa học: ${course.description}` : '',
       `Chương: ${chapter.title}`,
       `Bài học: ${lesson.title}`,

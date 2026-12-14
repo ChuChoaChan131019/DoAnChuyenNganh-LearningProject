@@ -114,6 +114,6 @@ export type SaveAiDraftRequest = {
   }>;
 };
 
-export type CourseOption = { id: string; title: string; slug?: string };
+export type CourseOption = { id: string; title: string; slug?: string; programming_language?: "csharp" | "java" };
 export type ChapterOption = { id: string; course_id: string; title: string; order_index: number };
 export type LessonOption = { id: string; chapter_id?: string; title: string; order_index: number };
