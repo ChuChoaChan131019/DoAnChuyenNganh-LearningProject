@@ -1,5 +1,7 @@
 # Hoàn thiện luồng học Java trên giao diện hiện tại
 
+> Cập nhật 14/12/2026: đã triển khai hai migration và bộ Java mẫu lên Supabase thật theo yêu cầu chủ dự án; xem [biên bản triển khai](java-production-deployment.md). Các hướng dẫn và giới hạn kiểm thử dưới đây mô tả bản bàn giao code trước lần triển khai đó.
+
 Nhánh: `feature/java-learning-complete`, dựa trên `main@5679658` (PR #79).
 
 ## Đã triển khai
