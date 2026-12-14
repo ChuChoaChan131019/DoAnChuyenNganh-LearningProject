@@ -47,10 +47,29 @@ import type {
   TutorContextRequest,
   TutorContextResponse,
 } from "../types/context-tutor";
+import type { CourseRequest, CourseRequestComment, CourseRequestPage, CourseRequestStatus } from "../types/course-request";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
 ).replace(/\/+$/, "");
+
+export const courseRequestApi = {
+  list: (filters: { page?: number; search?: string; sort?: 'top' | 'newest'; status?: CourseRequestStatus | 'all' } = {}) => {
+    const params = new URLSearchParams();
+    if (filters.page) params.set('page', String(filters.page));
+    if (filters.search) params.set('search', filters.search);
+    if (filters.sort) params.set('sort', filters.sort);
+    if (filters.status) params.set('status', filters.status);
+    return request<CourseRequestPage<CourseRequest>>(`/api/v1/course-requests?${params}`);
+  },
+  detail: (id: string) => request<CourseRequest>(`/api/v1/course-requests/${id}`),
+  create: (payload: { title: string; description: string }) => request<CourseRequest>('/api/v1/course-requests', { method: 'POST', body: JSON.stringify(payload) }),
+  vote: (id: string, active: boolean) => request<{ vote_count: number; voted: boolean }>(`/api/v1/course-requests/${id}/vote`, { method: active ? 'PUT' : 'DELETE' }),
+  comments: (id: string, page = 1) => request<CourseRequestPage<CourseRequestComment>>(`/api/v1/course-requests/${id}/comments?page=${page}`),
+  comment: (id: string, content: string) => request<CourseRequestComment>(`/api/v1/course-requests/${id}/comments`, { method: 'POST', body: JSON.stringify({ content }) }),
+  setStatus: (id: string, status: CourseRequestStatus) => request<CourseRequest>(`/api/v1/course-requests/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  setCommentStatus: (id: string, status: 'visible' | 'hidden') => request<CourseRequestComment>(`/api/v1/course-requests/comments/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+};
 let refreshInFlight: Promise<void> | null = null;
 
 function refreshAccessToken(): Promise<void> {
@@ -1519,7 +1538,9 @@ export type UserNotification = {
     | "report_resolved"
     | "authoring_change"
     | "content_published"
-    | "discussion_report";
+    | "discussion_report"
+    | "course_request_created"
+    | "course_request_comment";
   target_type:
     | "post"
     | "comment"
@@ -1528,7 +1549,9 @@ export type UserNotification = {
     | "question"
     | "quiz"
     | "code_exercise"
-    | "course";
+    | "course"
+    | "course_request"
+    | "course_request_comment";
   target_id: string;
   title: string;
   body: string;

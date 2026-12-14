@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Flag,
   FileCheck2,
+  BookPlus,
   ListChecks,
   Menu,
   PanelLeftClose,
@@ -17,6 +18,7 @@ import { UserMenu } from "@/components/auth/user-menu";
 import { UserNotificationBell } from "@/components/notifications/user-notification-bell";
 
 const navigation = [
+  { href: "/admin/course-requests", label: "Yêu cầu môn học", icon: BookPlus },
   { href: "/admin/discussion-reports", label: "Báo cáo thảo luận", icon: Flag },
   { href: "/admin/accounts", label: "Tài khoản", icon: Users },
   { href: "/admin/content-review", label: "Duyệt nội dung", icon: FileCheck2 },
