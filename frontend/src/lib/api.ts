@@ -1415,6 +1415,17 @@ export const contentManagerDashboardApi = {
     ),
 };
 
+export const adminStatisticsApi = {
+  all: (days: import('../types/admin-statistics').StatisticsDays) =>
+    request<import('../types/admin-statistics').StatisticsOverview & import('../types/admin-statistics').StatisticsCourses & import('../types/admin-statistics').StatisticsQuizzes>(`/api/v1/admin/statistics?days=${days}`),
+  overview: (days: import('../types/admin-statistics').StatisticsDays) =>
+    request<import('../types/admin-statistics').StatisticsOverview>(`/api/v1/admin/statistics/overview?days=${days}`),
+  courses: (days: import('../types/admin-statistics').StatisticsDays) =>
+    request<import('../types/admin-statistics').StatisticsCourses>(`/api/v1/admin/statistics/courses?days=${days}`),
+  quizzes: (days: import('../types/admin-statistics').StatisticsDays) =>
+    request<import('../types/admin-statistics').StatisticsQuizzes>(`/api/v1/admin/statistics/quizzes?days=${days}`),
+};
+
 export const authorCodeExerciseApi = {
   list: (search = "") =>
     request<import("../types/code-exercise-authoring").CodeExerciseListItem[]>(

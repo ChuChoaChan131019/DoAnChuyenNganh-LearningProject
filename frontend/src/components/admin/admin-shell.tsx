@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Users,
   X,
+  ChartNoAxesCombined,
 } from "lucide-react";
 import { UserMenu } from "@/components/auth/user-menu";
 import { UserNotificationBell } from "@/components/notifications/user-notification-bell";
@@ -23,6 +24,7 @@ const navigation = [
   { href: "/admin/accounts", label: "Tài khoản", icon: Users },
   { href: "/admin/content-review", label: "Duyệt nội dung", icon: FileCheck2 },
   { href: "/admin/questions/review", label: "Duyệt câu hỏi", icon: ListChecks },
+  { href: "/admin/statistics", label: "Thống kê học tập", icon: ChartNoAxesCombined },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
