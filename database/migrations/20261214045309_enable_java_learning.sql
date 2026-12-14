@@ -43,6 +43,18 @@ $java_old_2$,$java_new_2$$java_new_2$),
       RAISE EXCEPTION 'Expected invoker phase2 function missing: %',item.signature;
     END IF;
     source:=replace(routine.prosrc,E'\r\n',E'\n');
+    -- Python may have been enabled before Java in an existing project. Its
+    -- learner list may already contain Java or may need Java inserted after Python.
+    IF item.signature='public.list_learner_code_exercises_languages(uuid,text,uuid,uuid,uuid,text,text,timestamptz,uuid,integer,text,text)'
+      AND position(item.old_text IN source)=0 THEN
+      IF array_length(string_to_array(source,$python_only$revision.programming_language IN ('csharp','javascript','python')$python_only$),1)=2 THEN
+        item.old_text:=$python_only$revision.programming_language IN ('csharp','javascript','python')$python_only$;
+        item.new_text:=$python_list$revision.programming_language IN ('csharp','javascript','java','python')$python_list$;
+      ELSIF array_length(string_to_array(source,$java_list$revision.programming_language IN ('csharp','javascript','java')$java_list$),1)=2
+        OR array_length(string_to_array(source,$python_java_list$revision.programming_language IN ('csharp','javascript','java','python')$python_java_list$),1)=2 THEN
+        CONTINUE;
+      END IF;
+    END IF;
     IF position(item.old_text IN source)=0 OR
       array_length(string_to_array(source,item.old_text),1)<>2 THEN
       RAISE EXCEPTION 'Unexpected phase2 definition; inspect before enabling Java: %',item.signature;

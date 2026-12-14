@@ -475,8 +475,7 @@ export default function CoursesPage() {
             Khóa học
           </h1>
           <p className="mt-1 text-sm text-[#637981]">
-            Các lộ trình C# từ chương trình đầu tiên đến những nội dung bất đồng
-            bộ nâng cao.
+            Quản lý các lộ trình lập trình từ cơ bản đến nâng cao.
           </p>
         </div>
         <div className="flex items-center gap-2">

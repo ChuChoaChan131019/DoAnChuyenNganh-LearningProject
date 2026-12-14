@@ -87,17 +87,17 @@ describe('C04 reference solution validation and publication', () => {
     );
   });
 
-  it('validates the reference solution in the exercise language', async () => {
+  it.each(['javascript', 'python'] as const)('validates the reference solution in %s', async (language) => {
     const { service, run, findOne, detail } = setup();
     findOne.mockResolvedValue({
       ...structuredClone(detail),
-      language: 'javascript',
-      revision: {...detail.revision, programming_language: 'javascript'},
+      language,
+      revision: {...detail.revision, programming_language: language},
     } as never);
     await service.validate('exercise-1', actor, 1);
     expect(run.mock.calls.map((call: unknown[]) => call[2])).toEqual([
-      'javascript',
-      'javascript',
+      language,
+      language,
     ]);
   });
 

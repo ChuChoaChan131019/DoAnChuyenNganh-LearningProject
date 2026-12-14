@@ -1,5 +1,6 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import type { CodeDifficulty, CodeExerciseFilters, CodeProgressStatus } from '@/types/code-exercise';
+import { CODE_LANGUAGE_OPTIONS, type CodeLanguage } from '@/lib/code-language';
 
 type Option = { id: string; title: string };
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
 
 export function CodeExerciseFiltersPanel({ filters, courses, chapters, lessons, onChange }: Props) {
   const update = (patch: Partial<CodeExerciseFilters>) => onChange({ ...filters, ...patch, cursor: undefined });
-  const hasFilters = Boolean(filters.search || filters.course_id || filters.chapter_id || filters.lesson_id || filters.difficulty || filters.progress_status);
+  const hasFilters = Boolean(filters.search || filters.language || filters.course_id || filters.chapter_id || filters.lesson_id || filters.difficulty || filters.progress_status);
 
   return (
     <section className="rounded-[18px] border border-[#dfe6df] bg-white p-4 shadow-[0_8px_18px_rgba(0,44,62,0.04)]">
@@ -37,6 +38,10 @@ export function CodeExerciseFiltersPanel({ filters, courses, chapters, lessons, 
             className="h-11 w-full rounded-xl border border-slate-200 bg-[#fbfcfb] pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-[#78bcc4] focus:ring-2 focus:ring-[#78bcc4]/20"
           />
         </label>
+        <select aria-label="Ngôn ngữ lập trình" value={filters.language ?? ''} onChange={(event) => update({ language: (event.target.value || undefined) as CodeLanguage | undefined })} className="h-11 rounded-xl border border-slate-200 bg-[#fbfcfb] px-3 text-sm text-slate-700 outline-none focus:border-[#78bcc4]">
+          <option value="">Mọi ngôn ngữ</option>
+          {CODE_LANGUAGE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
         <Select value={filters.course_id} label="Tất cả khóa học" options={courses} onChange={(value) => update({ course_id: value, chapter_id: undefined, lesson_id: undefined })} />
         <Select value={filters.chapter_id} label="Tất cả chương" options={chapters} disabled={!filters.course_id} onChange={(value) => update({ chapter_id: value, lesson_id: undefined })} />
         <Select value={filters.lesson_id} label="Tất cả bài học" options={lessons} disabled={!filters.chapter_id} onChange={(value) => update({ lesson_id: value })} />

@@ -22,7 +22,7 @@ const levels: { value: CourseLevel; label: string }[] = [
 
 export default function CreateCoursePage() {
   const router = useRouter();
-  const [programmingLanguage, setProgrammingLanguage] = useState<"csharp" | "java">("csharp");
+  const [programmingLanguage, setProgrammingLanguage] = useState<"csharp" | "java" | "python">("csharp");
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
@@ -61,11 +61,11 @@ export default function CreateCoursePage() {
     setIsSaving(true);
     try {
       await courseApi.create({
-        programming_language: programmingLanguage,
         title: trimmedTitle,
         slug: trimmedSlug,
         description: description.trim(),
         level,
+        programming_language: programmingLanguage,
       });
       router.push("/content-manager/learning-content/courses");
     } catch (requestError) {
@@ -140,8 +140,8 @@ export default function CreateCoursePage() {
           <div className="border-b border-[#dfe6df] px-5 py-4">
             <h2 className="font-semibold text-[#002C3E]">Thông tin khóa học</h2>
             <label className="mt-4 block text-sm font-semibold">Ngôn ngữ khóa học
-              <select value={programmingLanguage} onChange={event => setProgrammingLanguage(event.target.value as "csharp" | "java")} className="mt-2 block w-full rounded-xl border border-slate-200 p-3">
-                <option value="csharp">C#</option><option value="java">Java</option>
+              <select value={programmingLanguage} onChange={event => setProgrammingLanguage(event.target.value as "csharp" | "java" | "python")} className="mt-2 block w-full rounded-xl border border-slate-200 p-3">
+                <option value="csharp">C#</option><option value="java">Java</option><option value="python">Python</option>
               </select>
             </label>
           </div>

@@ -3,9 +3,10 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { CsharpRunnerService } from './csharp-runner.service.js';
 import { JavascriptRunnerService } from './javascript-runner.service.js';
 import { JavaRunnerService } from './java-runner.service.js';
+import { PythonRunnerService } from './python-runner.service.js';
 import type { CodeRunResult } from './docker-code-runner.js';
 
-export const CODE_LANGUAGES = ['csharp', 'javascript', 'java'] as const;
+export const CODE_LANGUAGES = ['csharp', 'javascript', 'java', 'python'] as const;
 export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
 
 export function isCodeLanguage(value: unknown): value is CodeLanguage {
@@ -22,6 +23,7 @@ export class CodeRunnerService {
     private readonly csharp: CsharpRunnerService,
     private readonly javascript: JavascriptRunnerService,
     private readonly java: JavaRunnerService,
+    private readonly python: PythonRunnerService,
   ) {}
 
   run(
@@ -34,6 +36,8 @@ export class CodeRunnerService {
         return this.csharp.run(code, stdin);
       case 'javascript':
         return this.javascript.run(code, stdin);
+      case 'python':
+        return this.python.run(code, stdin);
       case 'java':
         return this.java.run(code, stdin);
       default:

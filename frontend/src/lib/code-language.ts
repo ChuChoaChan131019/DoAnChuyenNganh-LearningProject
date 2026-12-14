@@ -1,4 +1,4 @@
-export type CodeLanguage = "csharp" | "javascript" | "java";
+export type CodeLanguage = "csharp" | "javascript" | "java" | "python";
 
 export type CodeLanguageInfo = {
   value: CodeLanguage;
@@ -57,17 +57,30 @@ const lines = input.split('\\n');
 console.log(lines[0]);
 `,
   },
+  python: {
+    value: "python",
+    label: "Python",
+    fileName: "main.py",
+    memoryLimit: "256 MB",
+    compileErrorLabel: "Lỗi cú pháp",
+    runningMessage: "Đang thực thi Python...",
+    stdinHint: "Chạy bằng Python 3.13. Đọc bằng input() hoặc sys.stdin.read(), in bằng print(). Chỉ hỗ trợ một tệp và thư viện chuẩn có sẵn.",
+    starterTemplate: `import sys
+
+data = sys.stdin.read().strip()
+
+# Viết lời giải của bạn tại đây
+print(data)
+`,
+  },
 };
 
 export const CODE_LANGUAGE_OPTIONS = Object.values(CODE_LANGUAGES);
 
 // Dữ liệu cũ không có trường language được coi là C#.
 export function codeLanguageInfo(language?: string | null): CodeLanguageInfo {
-  if (language != null && language !== "csharp" && language !== "javascript" && language !== "java") {
+  if (language != null && language !== "csharp" && language !== "javascript" && language !== "java" && language !== "python") {
     throw new Error("Ngôn ngữ này chưa được hỗ trợ trong giao diện thực hành.");
   }
-  if (language === "java") return CODE_LANGUAGES.java;
-  return language === "javascript"
-    ? CODE_LANGUAGES.javascript
-    : CODE_LANGUAGES.csharp;
+  return language == null ? CODE_LANGUAGES.csharp : CODE_LANGUAGES[language];
 }

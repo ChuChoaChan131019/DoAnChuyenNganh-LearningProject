@@ -71,7 +71,7 @@ export function validateLessonContent(lesson: LessonInput, peers: PeerLesson[]):
   if (title.length > 160) errors.push({ code: 'TITLE_TOO_LONG', field: 'title', message: 'Tiêu đề không được vượt quá 160 ký tự.' });
   if (content.length < 100) errors.push({ code: 'CONTENT_TOO_SHORT', field: 'content', message: 'Nội dung phải có ít nhất 100 ký tự trước khi duyệt.' });
   if (content.length > 100_000) errors.push({ code: 'CONTENT_TOO_LONG', field: 'content', message: 'Nội dung không được vượt quá 100.000 ký tự.' });
-  if (codeExample.length > 50_000) errors.push({ code: 'CODE_TOO_LONG', field: 'code_example', message: 'Ví dụ C# không được vượt quá 50.000 ký tự.' });
+  if (codeExample.length > 50_000) errors.push({ code: 'CODE_TOO_LONG', field: 'code_example', message: 'Ví dụ mã không được vượt quá 50.000 ký tự.' });
   if (!lesson.estimated_duration_minutes || lesson.estimated_duration_minutes < 1 || lesson.estimated_duration_minutes > 1440) {
     errors.push({ code: 'INVALID_DURATION', field: 'estimated_duration_minutes', message: 'Thời lượng bài học phải từ 1 đến 1.440 phút.' });
   }
@@ -85,7 +85,7 @@ export function validateLessonContent(lesson: LessonInput, peers: PeerLesson[]):
   if (!/(ví dụ|example|```)/i.test(content) && !codeExample) {
     warnings.push({ code: 'MISSING_EXAMPLE', field: 'content', message: 'Bài học chưa có ví dụ minh họa.' });
   }
-  if (!codeExample) warnings.push({ code: 'MISSING_CODE_EXAMPLE', field: 'code_example', message: 'Bài học chưa có ví dụ mã C#.' });
+  if (!codeExample) warnings.push({ code: 'MISSING_CODE_EXAMPLE', field: 'code_example', message: 'Bài học chưa có ví dụ mã.' });
 
   const normalizedTitle = normalize(title);
   for (const peer of peers) {

@@ -317,7 +317,7 @@ export default function LessonEditorPage() {
           </section>
           <section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm">
             <div className="border-b border-[#dfe6df] px-5 py-4">
-              <h2 className="font-semibold text-[#002C3E]">Ví dụ C#</h2>
+              <h2 className="font-semibold text-[#002C3E]">Ví dụ mã</h2>
               <p className="text-xs text-[#637981]">
                 Hiển thị mã nguồn với tô màu cú pháp cho học viên
               </p>
@@ -326,7 +326,7 @@ export default function LessonEditorPage() {
               value={codeExample}
               readOnly={status === "Published"}
               onChange={(event) => { setCodeExample(event.target.value); setValidation(null); }}
-              placeholder="Thêm ví dụ mã C#..."
+              placeholder="Thêm ví dụ mã..."
               className="mx-4 my-4 min-h-[180px] w-[calc(100%-2rem)] resize-y rounded-xl bg-[#061d26] p-5 font-mono text-sm leading-7 text-[#d8e9e8] outline-none focus:ring-2 focus:ring-[#78BCC4]/40"
             />
           </section>

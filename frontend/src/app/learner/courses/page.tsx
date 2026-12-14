@@ -17,16 +17,16 @@ const GRADIENTS = [
 ];
 
 export default function BrowseCoursesPage() {
-  const [courseLanguage, setCourseLanguage] = useState("");
   const [activeFilter, setActiveFilter] = useState("Tất cả");
   const [searchQuery, setSearchQuery] = useState("");
+  const [programmingLanguage, setProgrammingLanguage] = useState<"" | "csharp" | "java" | "python">("");
   const loadPage = useCallback(
     (page: number, page_size: number) =>
       catalogApi.page<Course>("courses", {
         page,
         page_size,
-        programming_language: courseLanguage || undefined,
         search: searchQuery,
+        programming_language: programmingLanguage || undefined,
         level: (
           {
             "Cơ bản": "beginner",
@@ -35,11 +35,11 @@ export default function BrowseCoursesPage() {
           } as Record<string, string>
         )[activeFilter],
       }),
-    [searchQuery, activeFilter, courseLanguage],
+    [searchQuery, activeFilter, programmingLanguage],
   );
   const paging = useServerPagination(loadPage, {
     pageSize: 9,
-    resetKey: JSON.stringify([searchQuery, activeFilter, courseLanguage]),
+    resetKey: JSON.stringify([searchQuery, activeFilter, programmingLanguage]),
   });
   const { pageItems: visibleCourses, isLoading, error } = paging;
 
@@ -66,8 +66,11 @@ export default function BrowseCoursesPage() {
           />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <select aria-label="Ngôn ngữ khóa học" value={courseLanguage} onChange={event=>setCourseLanguage(event.target.value)} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs">
-            <option value="">Tất cả ngôn ngữ</option><option value="csharp">C#</option><option value="java">Java</option>
+          <select aria-label="Ngôn ngữ khóa học" value={programmingLanguage} onChange={(event) => setProgrammingLanguage(event.target.value as "" | "csharp" | "java" | "python")} className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-[#78bcc4]">
+            <option value="">Mọi ngôn ngữ</option>
+            <option value="csharp">C#</option>
+            <option value="java">Java</option>
+            <option value="python">Python</option>
           </select>
           {FILTERS.map((filter) => (
             <button
@@ -105,9 +108,8 @@ export default function BrowseCoursesPage() {
             <div
               className={`relative h-[112px] bg-gradient-to-br ${GRADIENTS[index % GRADIENTS.length]} p-4`}
             >
-              <span className="inline-flex rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-bold capitalize text-[#145a68]">
-                {course.level}
-              </span>
+              <span className="inline-flex rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-bold capitalize text-[#145a68]">{course.level}</span>
+              <span className="ml-2 inline-flex rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-bold text-[#145a68]">{course.programming_language === "python" ? "Python" : course.programming_language === "java" ? "Java" : "C#"}</span>
               <BookOpen className="absolute bottom-3 right-4 h-8 w-8 text-slate-400/30" />
             </div>
             <div className="flex flex-col p-[18px]">

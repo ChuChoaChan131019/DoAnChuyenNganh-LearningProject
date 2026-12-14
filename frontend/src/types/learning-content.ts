@@ -2,7 +2,7 @@ export type ContentStatus = "Published" | "Draft";
 
 export type CourseLevel = "Beginner" | "Intermediate" | "Advanced";
 
-export type ProgrammingLanguage = "csharp" | "java";
+export type ProgrammingLanguage = "csharp" | "java" | "python";
 
 export interface Course {
   programming_language?: ProgrammingLanguage;

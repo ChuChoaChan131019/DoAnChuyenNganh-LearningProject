@@ -119,8 +119,8 @@ export default function NewLessonPage() {
                 <textarea value={content} onChange={(event) => setContent(event.target.value)} className="mt-1.5 min-h-[230px] w-full resize-y rounded-xl border border-[#dfe6df] p-3 text-[#16485a] outline-none focus:border-[#78BCC4]" placeholder="Nhập nội dung bài học..." />
               </label>
               <label className="block text-sm font-semibold text-[#526f78]">
-                Ví dụ C#
-                <textarea value={codeExample} onChange={(event) => setCodeExample(event.target.value)} className="mt-1.5 min-h-[180px] w-full resize-y rounded-xl border border-[#dfe6df] bg-[#061d26] p-3 font-mono text-sm text-[#d8e9e8] outline-none focus:border-[#78BCC4]" placeholder="Dán ví dụ mã C#..." />
+                Ví dụ mã
+                <textarea value={codeExample} onChange={(event) => setCodeExample(event.target.value)} className="mt-1.5 min-h-[180px] w-full resize-y rounded-xl border border-[#dfe6df] bg-[#061d26] p-3 font-mono text-sm text-[#d8e9e8] outline-none focus:border-[#78BCC4]" placeholder="Dán ví dụ mã..." />
               </label>
             </div>
           </section>

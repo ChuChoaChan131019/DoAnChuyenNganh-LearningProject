@@ -1671,6 +1671,91 @@ try {
       await rejected(admin,seed,[],'P0001');await admin.query('ROLLBACK');
     });
   }
+  await check("Python migration preserves existing rows and RPC identities", async () => {
+    const before = await capture();
+    const signatures = [
+      "private.phase2_language_row_guard()",
+      "private.phase2_prepare_draft_payload(jsonb,uuid,integer)",
+      "public.save_code_exercise_draft(uuid,jsonb,uuid,integer)",
+      "public.list_learner_code_exercises_languages(uuid,text,uuid,uuid,uuid,text,text,timestamptz,uuid,integer,text,text)",
+      "public.content_catalog_page_languages(text,uuid,jsonb,integer,integer)",
+    ];
+    const identities = await admin.query(
+      "SELECT p.oid::text oid, p.proacl::text acl FROM pg_proc p WHERE p.oid=ANY($1::regprocedure[]) ORDER BY p.oid",
+      [signatures],
+    );
+    await admin.query(await sql("20261214100000_python_practice.sql"));
+    assert.deepEqual(await capture(), before);
+    const after = await admin.query(
+      "SELECT p.oid::text oid, p.proacl::text acl FROM pg_proc p WHERE p.oid=ANY($1::regprocedure[]) ORDER BY p.oid",
+      [signatures],
+    );
+    assert.deepEqual(after.rows, identities.rows);
+  });
+  await check("Python course drafts publish and appear in learner and catalog filters", async () => {
+    const pythonCourse = uuid(980), pythonChapter = uuid(981), pythonLesson = uuid(982);
+    await service.query(
+      "INSERT INTO courses(id,title,slug,programming_language) VALUES($1,'Python fixture','python-fixture','python')",
+      [pythonCourse],
+    );
+    await service.query(
+      "INSERT INTO chapters(id,course_id,title) VALUES($1,$2,'Python chapter')",
+      [pythonChapter, pythonCourse],
+    );
+    await service.query(
+      "INSERT INTO lessons(id,chapter_id,title) VALUES($1,$2,'Python lesson')",
+      [pythonLesson, pythonChapter],
+    );
+    await rejected(service,
+      "SELECT public.save_code_exercise_draft($1,$2::jsonb,NULL,0)",
+      [actor, JSON.stringify({ ...payload(pythonLesson), language: "csharp" })],
+      "23514",
+    );
+    const draft = await save(service, {
+      ...payload(pythonLesson),
+      solution_code: "print(3)",
+    });
+    assert.equal((await service.query("SELECT programming_language FROM code_exercise_revisions WHERE id=$1", [draft.revision_id])).rows[0].programming_language, "python");
+    await service.query("UPDATE courses SET status='published' WHERE id=$1", [pythonCourse]);
+    await service.query("UPDATE chapters SET status='published' WHERE id=$1", [pythonChapter]);
+    await service.query("UPDATE lessons SET status='published' WHERE id=$1", [pythonLesson]);
+    await service.query(
+      "SELECT public.publish_code_exercise_draft($1,$2,$3,$4)",
+      [actor, draft.id, draft.revision_id, draft.edit_version],
+    );
+    const learnerRows = await service.query(
+      "SELECT id,language,course_programming_language FROM public.list_learner_code_exercises_languages($1,p_language => 'python')",
+      [learner],
+    );
+    assert.ok(learnerRows.rows.some((row) => row.id === draft.id && row.language === "python" && row.course_programming_language === "python"));
+    const catalog = await service.query(
+      "SELECT public.content_catalog_page_languages('courses',$1,$2::jsonb,1,10) result",
+      [actor, JSON.stringify({ programming_language: "python" })],
+    );
+    assert.ok(catalog.rows[0].result.items.some((item) => item.id === pythonCourse));
+    if (!process.argv.includes('--java-ready')) {
+      await rejected(service,
+        "SELECT public.publish_code_exercise_draft($1,$2,$3,$4)",
+        [actor, javaDraft.id, javaDraft.revision_id, javaDraft.edit_version],
+        "22023",
+      );
+    }
+  });
+  if (!process.argv.includes('--java-ready')) {
+    await check("Java activation after Python preserves both language lists and existing rows", async () => {
+      const before = await capture();
+      await admin.query(await sql("20261214045309_enable_java_learning.sql"));
+      assert.deepEqual(await capture(), before);
+      const pythonRows = await service.query(
+        "SELECT id FROM public.list_learner_code_exercises_languages($1,p_language => 'python')",
+        [learner],
+      );
+      assert.ok(pythonRows.rows.length > 0);
+      await service.query("UPDATE courses SET status='published' WHERE id=$1", [javaCourse]);
+      await service.query("UPDATE chapters SET status='published' WHERE id=$1", [javaChapter]);
+      await service.query("UPDATE lessons SET status='published' WHERE id=$1", [javaLesson]);
+    });
+  }
   const report = {
     java_ready: process.argv.includes('--java-ready'),
     engine: (await admin.query("SELECT version() AS version")).rows[0].version,

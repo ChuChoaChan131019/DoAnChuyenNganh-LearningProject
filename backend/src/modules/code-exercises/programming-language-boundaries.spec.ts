@@ -12,7 +12,7 @@ describe('Language boundaries before Csharp runner', () => {
     const recordRun = vi.fn();
     const controller = new LearnerCodeExercisesController(
       {
-        findOne: async () => ({ programming_language: 'python' }),
+        findOne: async () => ({ programming_language: 'ruby' }),
         recordRun,
       } as never,
       { run } as never,
@@ -57,7 +57,7 @@ describe('Language boundaries before Csharp runner', () => {
       const run = vi.fn();
       const service = new CodeExerciseGradingService(
         { getClient: () => ({ from }) } as never,
-        { findOne: async () => ({ programming_language: 'python' }) } as never,
+        { findOne: async () => ({ programming_language: 'ruby' }) } as never,
         { run } as never,
       );
       await expect(
@@ -84,5 +84,17 @@ describe('Language boundaries before Csharp runner', () => {
     const controller=new LearnerCodeExercisesController({findOne:async()=>({programming_language:language,published_revision:{id:'js-revision'}}),recordRun:vi.fn()} as never,{run} as never,{} as never);
     await controller.runCode('exercise',{code:'console.log(1)'},request);
     expect(run).toHaveBeenCalledWith('console.log(1)','',language);
+  });
+  it('runs Python using the verified revision metadata', async () => {
+    const run = vi.fn(async () => ({ status: 'success' }));
+    const recordRun = vi.fn();
+    const controller = new LearnerCodeExercisesController(
+      { findOne: async () => ({ programming_language: 'python', published_revision: { id: 'py-revision' } }), recordRun } as never,
+      { run } as never,
+      {} as never,
+    );
+    await controller.runCode('exercise', { code: 'print(input())', stdin: 'xin chào\n' }, request);
+    expect(run).toHaveBeenCalledWith('print(input())', 'xin chào\n', 'python');
+    expect(recordRun).toHaveBeenCalledWith('exercise', 'learner', 'py-revision');
   });
 });

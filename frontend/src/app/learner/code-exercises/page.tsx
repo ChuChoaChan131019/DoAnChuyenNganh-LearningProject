@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { CodeExerciseFiltersPanel } from '@/components/learner/code-exercises/code-exercise-filters';
 import { CodeExerciseList } from '@/components/learner/code-exercises/code-exercise-list';
 import { codeExerciseApi, courseApi } from '@/lib/api';
+import type { CodeLanguage } from '@/lib/code-language';
 import type { CodeDifficulty, CodeExerciseFilters, CodeExerciseListItem, CodeProgressStatus } from '@/types/code-exercise';
 
 export default function CodeExercisesPage() {
@@ -17,6 +18,7 @@ function CodeExercisesContent() {
   const router = useRouter();
   const [filters, setFilters] = useState<CodeExerciseFilters>(() => ({
     search: searchParams.get('search') || undefined,
+    language: (searchParams.get('language') || undefined) as CodeLanguage | undefined,
     course_id: searchParams.get('course_id') || undefined,
     chapter_id: searchParams.get('chapter_id') || undefined,
     lesson_id: searchParams.get('lesson_id') || undefined,
@@ -69,7 +71,7 @@ function CodeExercisesContent() {
     if (next.course_id !== filters.course_id) setHierarchy([]);
     setFilters({ ...next, limit: 18 });
     const params = new URLSearchParams();
-    for (const key of ['search', 'course_id', 'chapter_id', 'lesson_id', 'difficulty', 'progress_status'] as const) {
+    for (const key of ['search', 'language', 'course_id', 'chapter_id', 'lesson_id', 'difficulty', 'progress_status'] as const) {
       if (next[key]) params.set(key, String(next[key]));
     }
     router.replace(`/learner/code-exercises${params.size ? `?${params.toString()}` : ''}`, { scroll: false });

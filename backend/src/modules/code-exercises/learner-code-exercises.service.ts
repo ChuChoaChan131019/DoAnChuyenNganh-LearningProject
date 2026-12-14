@@ -43,8 +43,8 @@ type LearnerExerciseRow = {
   requires_resubmission: boolean;
   last_saved_at: string | null;
   published_updated_at: string;
-  language: 'csharp' | 'javascript' | 'java';
-  course_programming_language: 'csharp' | 'java';
+  language: 'csharp' | 'javascript' | 'java' | 'python';
+  course_programming_language: 'csharp' | 'java' | 'python';
 };
 
 @Injectable()
