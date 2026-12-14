@@ -33,6 +33,9 @@ $java_old_2$,$java_new_2$$java_new_2$),
   END IF;$java_old_3$,$java_new_3$$java_new_3$),
 ('public.list_learner_code_exercises_languages(uuid,text,uuid,uuid,uuid,text,text,timestamptz,uuid,integer,text,text)',$java_old_4$revision.programming_language IN ('csharp','javascript')$java_old_4$,$java_new_4$revision.programming_language IN ('csharp','javascript','java')$java_new_4$)
   ) AS patches(signature,old_text,new_text) LOOP
+    -- Match SQL files checked out with either LF or Windows CRLF line endings.
+    item.old_text:=replace(item.old_text,E'\r\n',E'\n');
+    item.new_text:=replace(item.new_text,E'\r\n',E'\n');
     SELECT p.oid,p.prosrc,l.lanname,p.prosecdef INTO routine
       FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_language l ON l.oid=p.prolang
       WHERE p.oid=pg_catalog.to_regprocedure(item.signature);
