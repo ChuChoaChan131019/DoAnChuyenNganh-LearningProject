@@ -51,6 +51,7 @@ import type {
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
 ).replace(/\/+$/, "");
+
 let refreshInFlight: Promise<void> | null = null;
 
 function refreshAccessToken(): Promise<void> {
@@ -1394,6 +1395,17 @@ export const contentManagerDashboardApi = {
     request<import("../types/content-dashboard").ContentDashboardData>(
       "/api/v1/content-manager/dashboard",
     ),
+};
+
+export const adminStatisticsApi = {
+  all: (days: import('../types/admin-statistics').StatisticsDays) =>
+    request<import('../types/admin-statistics').StatisticsOverview & import('../types/admin-statistics').StatisticsCourses & import('../types/admin-statistics').StatisticsQuizzes>(`/api/v1/admin/statistics?days=${days}`),
+  overview: (days: import('../types/admin-statistics').StatisticsDays) =>
+    request<import('../types/admin-statistics').StatisticsOverview>(`/api/v1/admin/statistics/overview?days=${days}`),
+  courses: (days: import('../types/admin-statistics').StatisticsDays) =>
+    request<import('../types/admin-statistics').StatisticsCourses>(`/api/v1/admin/statistics/courses?days=${days}`),
+  quizzes: (days: import('../types/admin-statistics').StatisticsDays) =>
+    request<import('../types/admin-statistics').StatisticsQuizzes>(`/api/v1/admin/statistics/quizzes?days=${days}`),
 };
 
 export const authorCodeExerciseApi = {
