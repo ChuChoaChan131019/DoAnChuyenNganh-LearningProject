@@ -1,3 +1,4 @@
+import { localAi } from './ollama-provider.js';
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ContextTutorDto } from './dto/context-tutor.dto.js';
@@ -220,6 +221,24 @@ export class TutorAiProvider {
   }
 
   async answer(prompt: string, dto: ContextTutorDto): Promise<string> {
+    const local = localAi(this.config);
+    if (local.enabled) {
+      try {
+        return await local.generate(
+          [
+            { role: 'system', content: prompt },
+            ...(dto.history ?? []).slice(-6),
+            { role: 'user', content: dto.message },
+          ],
+          { maxTokens: 1200 },
+        );
+      } catch (error) {
+        if (!local.cloudFallback) throw local.failure(error);
+        this.logger.warn(
+          'Ollama unavailable; using explicitly enabled cloud fallback',
+        );
+      }
+    }
     const providers = this.providers();
     const deadline =
       Date.now() + this.duration('AI_TUTOR_TOTAL_TIMEOUT_MS', 30000, 60000);

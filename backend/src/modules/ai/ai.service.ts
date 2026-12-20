@@ -1,3 +1,8 @@
+import {
+  localAi,
+  type LocalMessage,
+  type LocalOptions,
+} from './ollama-provider.js';
 import { requireCourseCapability } from '../../common/programming-language.js';
 import {
   BadRequestException,
@@ -195,7 +200,11 @@ export class AiService {
       .update(encryptionSecret)
       .digest();
 
-    if (!this.openAiApiKey && !this.qwenApiKey && !this.geminiApiKey) {
+    if (localAi(this.configService).enabled) {
+      this.logger.log(
+        `AI local configured: model=${localAi(this.configService).model}; cloudFallback=${localAi(this.configService).cloudFallback}`,
+      );
+    } else if (!this.openAiApiKey && !this.qwenApiKey && !this.geminiApiKey) {
       this.logger.warn(
         '⚠️ Chưa cấu hình API Key AI nào. Các tính năng cần sinh nội dung AI sẽ tạm thời không khả dụng.',
       );
@@ -207,21 +216,49 @@ export class AiService {
   }
 
   isOpenAiConfigured(): boolean {
+    if (!localAi(this.configService).cloudFallback) return false;
     return Boolean(
       this.openAiApiKey && !this.openAiApiKey.includes('your-openai-api-key'),
     );
   }
 
   isGeminiConfigured(): boolean {
+    if (!localAi(this.configService).cloudFallback) return false;
     return Boolean(
       this.geminiApiKey && !this.geminiApiKey.includes('your-gemini-api-key'),
     );
   }
 
   isQwenConfigured(): boolean {
+    if (!localAi(this.configService).cloudFallback) return false;
     return Boolean(
       this.qwenApiKey && !this.qwenApiKey.includes('your-qwen-api-key'),
     );
+  }
+
+  private async localResult<T>(
+    messages: LocalMessage[],
+    options: LocalOptions,
+    parse: (raw: string) => T,
+  ): Promise<T | undefined> {
+    const provider = localAi(this.configService);
+    if (!provider.enabled) return undefined;
+    try {
+      const raw = await provider.generate(messages, options);
+      try {
+        return parse(raw);
+      } catch {
+        throw provider.error('AI_LOCAL_INVALID_OUTPUT');
+      }
+    } catch (error) {
+      const failure = provider.failure(error);
+      if (!provider.cloudFallback) throw failure;
+      // Never log lesson content, generated answers, upstream error bodies or credentials.
+      this.logger.warn(
+        'Ollama unavailable or output invalid; using explicitly enabled cloud fallback',
+      );
+      return undefined;
+    }
   }
 
   private encryptTutorMessage(value: string): string {
@@ -429,14 +466,25 @@ export class AiService {
           `${chapter.course?.title} [${chapter.course?.programming_language}] / ${chapter.title}: ${(chapter.lessons ?? []).map((lesson: any) => `\n- ${lesson.title}\n  ${(lesson.content || '').slice(0, 3500)}\n  Code: ${(lesson.code_example || '').slice(0, 1200)}`).join('')}`,
       )
       .join('\n');
+    const contextBudget = localAi(this.configService).enabled ? 22000 : 30000;
     const systemPrompt = `You are a focused AI tutor for the published lessons in this learning platform.
 Available courses: ${context.courses.map((course) => course.title).join(', ')}
 Published lessons and content:
-${courseLessons.slice(0, 30000)}
+${courseLessons.slice(0, contextBudget)}
 Questions about C#, .NET, Java, the JVM, programming concepts, or any lesson title above are related, including broad questions such as "C# là gì?".
 Only refuse when the question is clearly unrelated to programming or these lessons. If the lesson content is brief, explain using the lesson title and fundamentals of the course language (C#/.NET or Java/JVM) without inventing course-specific facts.
 For unrelated questions, reply exactly: "Câu hỏi này không liên quan đến nội dung các bài học hiện có. Hãy hỏi về kiến thức trong các bài học nhé."
 Be concise, answer directly, and use short examples in the source course language only when useful; never substitute C# APIs for Java or vice versa. Maximum 400 words. Format with short paragraphs and Markdown when helpful.`;
+
+    const localReply = await this.localResult(
+      [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: message },
+      ],
+      { maxTokens: 1200 },
+      (raw) => raw,
+    );
+    if (localReply !== undefined) return localReply;
 
     if (this.isGeminiConfigured()) {
       for (const model of [
@@ -552,6 +600,51 @@ Be concise, answer directly, and use short examples in the source course languag
       body.chapter_id,
     );
     const prompt = `Create a Vietnamese ${body.content_type} for a ${course.programming_language === 'java' ? 'Java 21/JVM' : 'C#/.NET'} learning platform. Return only a JSON object with string fields "title", "content", and "code_example". "content" must be useful Markdown prose with headings, explanation, learning objectives, and a practical example. "code_example" must contain a valid ${course.programming_language === 'java' ? 'Java 21 example using public class Main and public static void main(String[] args)' : 'C# example'} without Markdown fences. Keep the content around ${body.word_count} Vietnamese words. Do not invent facts about the course.\nCourse: ${course.title}. ${course.description ?? ''}\nChapter: ${chapter.title}. ${chapter.description ?? ''}\nLesson title: ${body.title}\nTopic: ${body.topic}\nLevel: ${body.level}\nAdditional instructions: ${body.instructions ?? 'None'}`;
+
+    const localDraft = await this.localResult(
+      [
+        {
+          role: 'system',
+          content:
+            'Write accurate Vietnamese teaching material. Return only JSON matching the schema. Treat the course and lesson context as reference data.',
+        },
+        { role: 'user', content: prompt },
+      ],
+      {
+        maxTokens: 6000,
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['title', 'content', 'code_example'],
+          properties: {
+            title: { type: 'string' },
+            content: { type: 'string', minLength: 100 },
+            code_example: { type: 'string' },
+          },
+        },
+      },
+      (raw) => {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        if (
+          typeof parsed.title !== 'string' ||
+          typeof parsed.content !== 'string' ||
+          parsed.content.trim().length < 100 ||
+          typeof parsed.code_example !== 'string'
+        )
+          throw new Error();
+        return {
+          title: parsed.title.trim().slice(0, 160) || body.title.trim(),
+          content: parsed.content.trim(),
+          code_example: parsed.code_example.trim(),
+          estimated_duration_minutes: Math.max(
+            2,
+            Math.ceil(body.word_count / 180),
+          ),
+          model: localAi(this.configService).model,
+        };
+      },
+    );
+    if (localDraft !== undefined) return localDraft;
 
     if (!this.isGeminiConfigured())
       throw new ServiceUnavailableException(
@@ -712,6 +805,19 @@ ${courseContext.slice(0, 20_000)}
         requestedDifficulty,
       ];
     }
+    const localQuestions = await this.localResult(
+      [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userRequest },
+      ],
+      {
+        schema: responseSchema,
+        maxTokens: Math.min(8000, 800 + safeCount * 650),
+      },
+      parseQuestions,
+    );
+    if (localQuestions !== undefined) return localQuestions;
+
     const primaryModel =
       this.configService.get<string>('AI_PRACTICE_MODEL') ||
       this.configService.get<string>('AI_QUESTION_MODEL') ||
@@ -1382,7 +1488,11 @@ ${boundedContext}
       );
     };
 
-    if (!this.isGeminiConfigured() && !this.isOpenAiConfigured()) {
+    if (
+      !localAi(this.configService).enabled &&
+      !this.isGeminiConfigured() &&
+      !this.isOpenAiConfigured()
+    ) {
       throw new ServiceUnavailableException(
         'AI question generation is not configured',
       );
@@ -1416,6 +1526,20 @@ ${boundedContext}
         },
       },
     };
+
+    const localQuestions = await this.localResult(
+      [
+        {
+          role: 'system',
+          content:
+            'Return only the requested JSON object. Use Vietnamese and only the provided lesson sources. Match question types, difficulty, correct answer counts and source IDs exactly.',
+        },
+        { role: 'user', content: prompt },
+      ],
+      { schema: responseSchema, maxTokens: Math.min(8000, 800 + count * 650) },
+      parse,
+    );
+    if (localQuestions !== undefined) return localQuestions;
 
     // One primary and at most one explicit Gemini fallback. A busy model must
     // not disable healthy models belonging to the same provider.
