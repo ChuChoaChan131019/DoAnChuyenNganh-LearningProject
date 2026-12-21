@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 
 import { CsharpRunnerService } from './csharp-runner.service.js';
 import { JavascriptRunnerService } from './javascript-runner.service.js';
@@ -31,6 +31,12 @@ export class CodeRunnerService {
     stdin: string,
     language: CodeLanguage,
   ): Promise<CodeRunResult> {
+    if (process.env.ENABLE_DOCKER_CODE_RUNNER === 'false') {
+      throw new ServiceUnavailableException(
+        'Chức năng chạy mã sẽ được bật lại khi máy chủ hỗ trợ Docker.',
+      );
+    }
+
     switch (language) {
       case 'csharp':
         return this.csharp.run(code, stdin);
