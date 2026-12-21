@@ -17,7 +17,9 @@
     "data:compile:csharp": "node database/seeds/compile-csharp-fundamentals.mjs",
     "data:import:csharp": "node database/seeds/import-csharp-fundamentals.mjs",
     "data:verify:csharp": "node database/seeds/verify-csharp-fundamentals.mjs",
-    "data:import:discussion": "node database/seeds/import-csharp-discussion.mjs"
+    "data:import:discussion": "node database/seeds/import-csharp-discussion.mjs",
+    "dev:local": "node scripts/start-local-ai.mjs",
+    "ai:verify:local": "node scripts/verify-ollama-local.mjs"
   },
   "repository": {
     "type": "git",
