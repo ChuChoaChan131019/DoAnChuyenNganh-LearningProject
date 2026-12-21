@@ -509,7 +509,7 @@ export default function CoursesPage() {
       <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#dfe6df] bg-white p-4 shadow-[0_8px_18px_rgba(0,44,62,0.04)]">
         <label className="text-sm text-slate-600">Ngôn ngữ
           <select value={courseLanguage} onChange={event=>setCourseLanguage(event.target.value)} className="ml-2 rounded-xl border border-slate-200 p-2">
-            <option value="">Tất cả</option><option value="csharp">C#</option><option value="java">Java</option>
+            <option value="">Tất cả</option><option value="csharp">C#</option><option value="javascript">JavaScript</option><option value="java">Java</option><option value="python">Python</option>
           </select>
         </label>
         <label className="relative min-w-[230px] flex-1">

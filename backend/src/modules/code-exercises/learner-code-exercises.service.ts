@@ -44,7 +44,7 @@ type LearnerExerciseRow = {
   last_saved_at: string | null;
   published_updated_at: string;
   language: 'csharp' | 'javascript' | 'java' | 'python';
-  course_programming_language: 'csharp' | 'java' | 'python';
+  course_programming_language: 'csharp' | 'javascript' | 'java' | 'python';
 };
 
 @Injectable()

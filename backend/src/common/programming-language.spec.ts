@@ -39,7 +39,7 @@ describe('Programming language API contract', () => {
       }
     },
   );
-  it.each([undefined, ProgrammingLanguage.CSHARP, ProgrammingLanguage.JAVA, ProgrammingLanguage.PYTHON])(
+  it.each([undefined, ProgrammingLanguage.CSHARP, ProgrammingLanguage.JAVASCRIPT, ProgrammingLanguage.JAVA, ProgrammingLanguage.PYTHON])(
     'accepts omitted or supported metadata %j',
     async (value) => {
       expect(parseProgrammingLanguage(value)).toBe(value);
@@ -61,5 +61,5 @@ describe('Programming language API contract', () => {
       expect(() => requireCourseCapability(value)).toThrow();
     },
   );
-  it.each(['csharp','java'])('supports course capability %s', language => expect(requireCourseCapability(language)).toBe(language));
+  it.each(['csharp','javascript','java','python'])('supports course capability %s', language => expect(requireCourseCapability(language)).toBe(language));
 });

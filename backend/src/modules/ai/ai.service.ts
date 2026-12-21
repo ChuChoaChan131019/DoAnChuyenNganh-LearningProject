@@ -599,7 +599,14 @@ Be concise, answer directly, and use short examples in the source course languag
       body.course_id,
       body.chapter_id,
     );
-    const prompt = `Create a Vietnamese ${body.content_type} for a ${course.programming_language === 'java' ? 'Java 21/JVM' : 'C#/.NET'} learning platform. Return only a JSON object with string fields "title", "content", and "code_example". "content" must be useful Markdown prose with headings, explanation, learning objectives, and a practical example. "code_example" must contain a valid ${course.programming_language === 'java' ? 'Java 21 example using public class Main and public static void main(String[] args)' : 'C# example'} without Markdown fences. Keep the content around ${body.word_count} Vietnamese words. Do not invent facts about the course.\nCourse: ${course.title}. ${course.description ?? ''}\nChapter: ${chapter.title}. ${chapter.description ?? ''}\nLesson title: ${body.title}\nTopic: ${body.topic}\nLevel: ${body.level}\nAdditional instructions: ${body.instructions ?? 'None'}`;
+    const languageExamples: Record<string, { label: string; example: string }> = {
+      csharp: { label: 'C#/.NET', example: 'C# example' },
+      javascript: { label: 'JavaScript/Node.js', example: 'JavaScript example runnable with Node.js' },
+      java: { label: 'Java 21/JVM', example: 'Java 21 example using public class Main and public static void main(String[] args)' },
+      python: { label: 'Python 3', example: 'Python 3 example' },
+    };
+    const language = languageExamples[course.programming_language] ?? languageExamples.csharp;
+    const prompt = `Create a Vietnamese ${body.content_type} for a ${language.label} learning platform. Return only a JSON object with string fields "title", "content", and "code_example". "content" must be useful Markdown prose with headings, explanation, learning objectives, and a practical example. "code_example" must contain a valid ${language.example} without Markdown fences. Keep the content around ${body.word_count} Vietnamese words. Do not invent facts about the course.\nCourse: ${course.title}. ${course.description ?? ''}\nChapter: ${chapter.title}. ${chapter.description ?? ''}\nLesson title: ${body.title}\nTopic: ${body.topic}\nLevel: ${body.level}\nAdditional instructions: ${body.instructions ?? 'None'}`;
 
     const localDraft = await this.localResult(
       [

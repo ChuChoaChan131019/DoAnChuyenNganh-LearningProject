@@ -15,6 +15,15 @@ const meaningful = (text: string) =>
     .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
     .replace(/[^\p{L}\p{N}]/gu, '');
 
+const sourceLanguage = (value?: string) => {
+  switch (value) {
+    case 'javascript': return { label: 'JavaScript / Node.js', fence: 'javascript' };
+    case 'java': return { label: 'Java 21 / JVM', fence: 'java' };
+    case 'python': return { label: 'Python 3', fence: 'python' };
+    default: return { label: 'C# / .NET', fence: 'csharp' };
+  }
+};
+
 export function hasAuthoringLessonContent(lesson: Source['lesson'], minimum = 40): boolean {
   const content = lesson.content ?? '';
   const code = lesson.code_example?.trim() ?? '';
@@ -43,7 +52,8 @@ export function buildAuthoringSource(
   if (!hasAuthoringLessonContent(source.lesson, minimum)) {
     throw new BadRequestException('Bài học chưa có đủ nội dung hoặc mã nguồn hữu ích để tạo câu hỏi.');
   }
-  const header = `Ngôn ngữ: ${source.course.programming_language === 'java' ? 'Java 21 / JVM' : 'C# / .NET'}\nKhóa học: ${source.course.title.slice(0, 400)}\nChương: ${source.chapter.title.slice(0, 400)}\nBài học: ${source.lesson.title.slice(0, 400)}\n`;
+  const language = sourceLanguage(source.course.programming_language);
+  const header = `Ngôn ngữ: ${language.label}\nKhóa học: ${source.course.title.slice(0, 400)}\nChương: ${source.chapter.title.slice(0, 400)}\nBài học: ${source.lesson.title.slice(0, 400)}\n`;
   const blocks: Array<{ text: string; code: boolean; index: number }> = [];
   // Fenced blocks and the dedicated code example are indivisible.
   for (const block of content.match(
@@ -57,7 +67,7 @@ export function buildAuthoringSource(
   }
   if (code)
     blocks.push({
-      text: `Ví dụ mã nguồn:\n\`\`\`${source.course.programming_language === 'java' ? 'java' : 'csharp'}\n${code}\n\`\`\``,
+      text: `Ví dụ mã nguồn:\n\`\`\`${language.fence}\n${code}\n\`\`\``,
       code: true,
       index: blocks.length,
     });

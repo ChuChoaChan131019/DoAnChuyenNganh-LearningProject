@@ -613,7 +613,7 @@ export const courseApi = {
     reviewed_at: string | null;
     is_ai_generated: boolean;
     chapter: { id: string; title: string };
-    course: { id: string; title: string; slug: string; programming_language?: "csharp" | "java" };
+    course: { id: string; title: string; slug: string; programming_language?: "csharp" | "javascript" | "java" | "python" };
     exercises: Array<{
       id: string;
       content: string;
@@ -775,7 +775,7 @@ export const courseApi = {
   learnerLessons: (
     slug: string,
   ): Promise<{
-    course: { id: string; title: string; slug: string; programming_language?: "csharp" | "java" | "python" };
+    course: { id: string; title: string; slug: string; programming_language?: "csharp" | "javascript" | "java" | "python" };
     chapters: Array<{
       id: string;
       title: string;
@@ -885,7 +885,7 @@ export const courseApi = {
     );
   },
   create: (payload: {
-    programming_language?: "csharp" | "java" | "python";
+    programming_language?: "csharp" | "javascript" | "java" | "python";
     title: string;
     slug: string;
     description?: string;

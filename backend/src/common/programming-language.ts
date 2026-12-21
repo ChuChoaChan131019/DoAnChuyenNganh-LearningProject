@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 
 export enum ProgrammingLanguage {
   CSHARP = 'csharp',
+  JAVASCRIPT = 'javascript',
   JAVA = 'java',
   PYTHON = 'python',
 }
@@ -35,10 +36,11 @@ export function parseProgrammingLanguage(
   if (value === undefined) return undefined;
   if (
     value !== ProgrammingLanguage.CSHARP &&
+    value !== ProgrammingLanguage.JAVASCRIPT &&
     value !== ProgrammingLanguage.JAVA &&
     value !== ProgrammingLanguage.PYTHON
   ) {
-    throw new BadRequestException('Ngôn ngữ phải là csharp, java hoặc python.');
+    throw new BadRequestException('Ngôn ngữ phải là csharp, javascript, java hoặc python.');
   }
   return value;
 }

@@ -96,7 +96,7 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
   const [courseId, setCourseId] = useState("");
   const [chapterId, setChapterId] = useState("");
 
-  const [courses, setCourses] = useState<Array<CourseOption & { programming_language?: "csharp" | "java" | "python" }>>([]);
+  const [courses, setCourses] = useState<Array<CourseOption & { programming_language?: "csharp" | "javascript" | "java" | "python" }>>([]);
   const [chapters, setChapters] = useState<ChapterOption[]>([]);
   const [lessons, setLessons] = useState<LessonOption[]>([]);
 
@@ -622,6 +622,7 @@ export function CodeExerciseEditor({ exerciseId }: { exerciseId?: string }) {
                     setLessons([]);
                     changeField("lesson_id", "");
                     if (nextCourse?.programming_language === "python") changeLanguage("python");
+                    else if (nextCourse?.programming_language === "javascript") changeLanguage("javascript");
                     else if (nextCourse?.programming_language === "java") changeLanguage("java");
                     else if (form.language === "python" || form.language === "java") changeLanguage("csharp");
                   }}
