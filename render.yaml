@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: learningproject-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build --workspace=backend
+    startCommand: npm run start:prod --workspace=backend
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ENABLE_DOCKER_CODE_RUNNER
+        value: "false"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
