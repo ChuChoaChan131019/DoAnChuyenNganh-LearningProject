@@ -1,0 +1,751 @@
+// Exported from the live Supabase public schema via PostgREST OpenAPI.
+// Only declared database foreign keys are drawn as relationships.
+// Supabase Auth tables in the auth schema are outside this diagram.
+
+Table account_admin_events {
+  id uuid
+  actor_id uuid
+  account_id uuid
+  action text
+  before_data jsonb
+  after_data jsonb
+  created_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table ai_generated_logs {
+  id uuid
+  prompt_input text
+  ai_response_raw text
+  entity_type varchar
+  target_id uuid
+  status varchar
+  reviewed_by uuid
+  reviewed_at timestamptz
+  review_notes text
+  created_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table ai_practice_sets {
+  id uuid
+  user_id uuid
+  course_id uuid
+  chapter_id uuid
+  lesson_id uuid
+  status text
+  difficulty text
+  requested_count integer
+  generated_count integer
+  prompt text
+  error_code text
+  attempt_count integer
+  created_at timestamptz
+  processing_started_at timestamptz
+  completed_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table ai_tutor_conversations {
+  id uuid
+  title varchar
+  created_at timestamptz
+  user_id uuid
+  course_id uuid
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table ai_tutor_messages {
+  id uuid
+  sender_role varchar
+  message_content text
+  is_hint_only boolean
+  created_at timestamptz
+  conversation_id uuid
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table authoring_notifications {
+  id uuid
+  recipient_id uuid
+  actor_id uuid
+  target_type text
+  target_id uuid
+  title text
+  reason text
+  created_at timestamptz
+  read_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table chapters {
+  id uuid
+  title varchar
+  order_index integer
+  status varchar
+  created_at timestamptz
+  course_id uuid
+  description text
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table code_exercise_progress {
+  id uuid
+  learner_id uuid
+  exercise_id uuid
+  last_seen_revision_id uuid
+  saved_code text
+  save_version integer
+  run_count integer
+  highest_hint_level smallint
+  status text
+  completed_revision_id uuid
+  created_at timestamptz
+  updated_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table code_exercise_revisions {
+  id uuid
+  exercise_id uuid
+  revision_no integer
+  edit_version integer
+  title text
+  objective text
+  description text
+  difficulty text
+  input_format text
+  output_format text
+  starter_code text
+  hint_1 text
+  hint_2 text
+  hint_3 text
+  solution_code text
+  solution_explanation text
+  status text
+  created_at timestamptz
+  updated_at timestamptz
+  programming_language text
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table code_exercise_submissions {
+  id uuid
+  learner_id uuid
+  exercise_id uuid
+  revision_id uuid
+  submitted_code text
+  total_cases integer
+  passed_cases integer
+  all_passed boolean
+  results jsonb
+  created_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table code_exercises {
+  id uuid
+  lesson_id uuid
+  created_by uuid
+  published_revision_id uuid
+  archived_at timestamptz
+  created_at timestamptz
+  updated_at timestamptz
+  language text
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table code_submissions {
+  id uuid
+  exercise_id uuid
+  revision_id uuid
+  user_id uuid
+  submitted_code text
+  status text
+  passed_cases integer
+  total_cases integer
+  result_details jsonb
+  submitted_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table code_test_cases {
+  id uuid
+  revision_id uuid
+  input_text text
+  expected_output text
+  is_public boolean
+  order_index integer
+  created_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table course_request_comments {
+  id uuid
+  request_id uuid
+  author_id uuid
+  content text
+  status text
+  created_at timestamptz
+  updated_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table course_request_votes {
+  request_id uuid
+  learner_id uuid
+  active boolean
+  created_at timestamptz
+  updated_at timestamptz
+
+  indexes {
+    (request_id, learner_id) [pk]
+  }
+}
+
+Table course_requests {
+  id uuid
+  author_id uuid
+  title text
+  description text
+  status text
+  vote_count integer
+  created_at timestamptz
+  updated_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table courses {
+  id uuid
+  title varchar
+  slug varchar
+  description text
+  level varchar
+  thumbnail_url text
+  status varchar
+  created_by uuid
+  created_at timestamptz
+  updated_at timestamptz
+  programming_language text
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table discussion_comment_helpful_votes {
+  comment_id uuid
+  user_id uuid
+  created_at timestamptz
+
+  indexes {
+    (comment_id, user_id) [pk]
+  }
+}
+
+Table discussion_comments {
+  id uuid
+  post_id uuid
+  author_id uuid
+  content text
+  status text
+  created_at timestamptz
+  updated_at timestamptz
+  deleted_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table discussion_notifications {
+  id uuid
+  recipient_id uuid
+  target_type text
+  target_id uuid
+  post_title text
+  content_excerpt text
+  reason text
+  created_at timestamptz
+  read_at timestamptz
+  decision text
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table discussion_post_helpful_votes {
+  post_id uuid
+  user_id uuid
+  created_at timestamptz
+
+  indexes {
+    (post_id, user_id) [pk]
+  }
+}
+
+Table discussion_posts {
+  id uuid
+  chapter_id uuid
+  lesson_id uuid
+  author_id uuid
+  post_type text
+  title varchar
+  content text
+  resource_url text
+  status text
+  created_at timestamptz
+  updated_at timestamptz
+  deleted_at timestamptz
+  search_vector tsvector
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table discussion_reports {
+  id uuid
+  post_id uuid
+  comment_id uuid
+  reporter_id uuid
+  reason text
+  status text
+  moderator_id uuid
+  moderator_reason text
+  resolved_at timestamptz
+  created_at timestamptz
+  restored_at timestamptz
+  restored_by uuid
+  restoration_reason text
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table learner_lesson_progress {
+  learner_id uuid
+  lesson_id uuid
+  last_opened_at timestamptz
+  completed_at timestamptz
+
+  indexes {
+    (learner_id, lesson_id) [pk]
+  }
+}
+
+Table lesson_review_events {
+  id uuid
+  lesson_id uuid
+  version integer
+  action text
+  from_status text
+  to_status text
+  actor_id uuid
+  reason text
+  snapshot jsonb
+  created_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table lesson_validation_runs {
+  id uuid
+  lesson_id uuid
+  lesson_version integer
+  status text
+  errors jsonb
+  warnings jsonb
+  validator_version text
+  created_by uuid
+  created_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table lessons {
+  id uuid
+  title varchar
+  content text
+  estimated_duration_minutes integer
+  is_required boolean
+  counts_toward_progress boolean
+  code_example text
+  order_index integer
+  status varchar
+  is_ai_generated boolean
+  created_at timestamptz
+  chapter_id uuid
+  created_by uuid
+  updated_by uuid
+  updated_at timestamptz
+  version integer
+  submitted_by uuid
+  submitted_at timestamptz
+  reviewed_by uuid
+  reviewed_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table materials {
+  id uuid
+  title varchar
+  file_url text
+  file_type varchar
+  file_size bigint
+  created_at timestamptz
+  lesson_id uuid
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table practice_attempt_details {
+  id uuid
+  attempt_id uuid
+  question_id uuid
+  course_id uuid
+  answer_text text
+  selected_option_ids jsonb
+  is_correct boolean
+  created_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table practice_attempts {
+  id uuid
+  user_id uuid
+  mode varchar
+  course_id uuid
+  total_questions integer
+  correct_answers integer
+  score_percentage numeric
+  started_at timestamptz
+  completed_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table profiles {
+  id uuid
+  role varchar
+  failed_login_attempts integer
+  locked_until timestamptz
+  created_at timestamptz
+  updated_at timestamptz
+  email text
+  full_name text
+  disabled_at timestamptz
+  revoked_before timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table question_history {
+  id uuid
+  question_id uuid
+  version integer
+  action text
+  from_status text
+  to_status text
+  actor_id uuid
+  reason text
+  snapshot jsonb
+  created_at timestamptz
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table question_options {
+  id uuid
+  option_text text
+  is_correct boolean
+  order_index integer
+  question_id uuid
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table questions {
+  id uuid
+  question_type varchar
+  difficulty varchar
+  content text
+  explanation text
+  status varchar
+  is_ai_generated boolean
+  created_at timestamptz
+  course_id uuid
+  chapter_id uuid
+  lesson_id uuid
+  generated_for_user_id uuid
+  ai_practice_set_id uuid
+  ai_draft_batch_id uuid
+  ai_draft_client_id text
+  ai_draft_payload_hash text
+  submitted_for_review_at timestamptz
+  version integer
+  created_by uuid
+  updated_by uuid
+  updated_at timestamptz
+  reviewed_by uuid
+  reviewed_at timestamptz
+  deleted_at timestamptz
+  deleted_by uuid
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table quiz_attempt_answers {
+  id uuid
+  detail_id uuid
+  option_id uuid
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table quiz_attempt_details {
+  id uuid
+  answer_text text
+  is_correct boolean
+  ai_feedback text
+  attempt_id uuid
+  question_id uuid
+  score_weight double
+  earned_score double
+  question_snapshot jsonb
+  selected_option_ids jsonb
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table quiz_attempts {
+  id uuid
+  started_at timestamptz
+  completed_at timestamptz
+  total_score double
+  pass_percentage numeric
+  is_passed boolean
+  user_id uuid
+  quiz_id uuid
+  expires_at timestamptz
+  max_score double
+  score_percentage numeric
+  end_reason varchar
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table quiz_questions {
+  score_weight double
+  quiz_id uuid
+  question_id uuid
+  order_index integer
+
+  indexes {
+    (quiz_id, question_id) [pk]
+  }
+}
+
+Table quizzes {
+  id uuid
+  title varchar
+  duration_minutes integer
+  pass_percentage numeric
+  shuffle_questions boolean
+  shuffle_options boolean
+  is_active boolean
+  quiz_type varchar
+  is_required boolean
+  counts_toward_progress boolean
+  created_at timestamptz
+  course_id uuid
+  chapter_id uuid
+  description text
+
+  indexes {
+    id [pk]
+  }
+}
+
+Table user_course_follows {
+  learner_id uuid
+  course_id uuid
+  created_at timestamptz
+
+  indexes {
+    (learner_id, course_id) [pk]
+  }
+}
+
+Table user_notifications {
+  id uuid
+  recipient_id uuid
+  event_type text
+  target_type text
+  target_id uuid
+  title text
+  body text
+  href text
+  actor_id uuid
+  event_key text
+  created_at timestamptz
+  read_at timestamptz
+  metadata jsonb
+
+  indexes {
+    id [pk]
+  }
+}
+
+// Declared foreign keys
+Ref: ai_practice_sets.chapter_id > chapters.id
+Ref: ai_practice_sets.course_id > courses.id
+Ref: ai_practice_sets.lesson_id > lessons.id
+Ref: ai_practice_sets.user_id > profiles.id
+Ref: ai_tutor_conversations.course_id > courses.id
+Ref: ai_tutor_messages.conversation_id > ai_tutor_conversations.id
+Ref: authoring_notifications.actor_id > profiles.id
+Ref: authoring_notifications.recipient_id > profiles.id
+Ref: chapters.course_id > courses.id
+Ref: code_exercise_progress.exercise_id > code_exercises.id
+Ref: code_exercise_progress.learner_id > profiles.id
+Ref: code_exercise_revisions.exercise_id > code_exercises.id
+Ref: code_exercise_submissions.exercise_id > code_exercises.id
+Ref: code_exercise_submissions.learner_id > profiles.id
+Ref: code_exercises.created_by > profiles.id
+Ref: code_exercises.lesson_id > lessons.id
+Ref: code_submissions.exercise_id > code_exercises.id
+Ref: code_submissions.revision_id > code_exercise_revisions.id
+Ref: code_submissions.user_id > profiles.id
+Ref: code_test_cases.revision_id > code_exercise_revisions.id
+Ref: course_request_comments.author_id > profiles.id
+Ref: course_request_comments.request_id > course_requests.id
+Ref: course_request_votes.learner_id > profiles.id
+Ref: course_request_votes.request_id > course_requests.id
+Ref: course_requests.author_id > profiles.id
+Ref: discussion_comment_helpful_votes.comment_id > discussion_comments.id
+Ref: discussion_comment_helpful_votes.user_id > profiles.id
+Ref: discussion_comments.author_id > profiles.id
+Ref: discussion_comments.post_id > discussion_posts.id
+Ref: discussion_notifications.recipient_id > profiles.id
+Ref: discussion_post_helpful_votes.post_id > discussion_posts.id
+Ref: discussion_post_helpful_votes.user_id > profiles.id
+Ref: discussion_posts.author_id > profiles.id
+Ref: discussion_posts.chapter_id > chapters.id
+Ref: discussion_posts.lesson_id > lessons.id
+Ref: discussion_reports.comment_id > discussion_comments.id
+Ref: discussion_reports.moderator_id > profiles.id
+Ref: discussion_reports.post_id > discussion_posts.id
+Ref: discussion_reports.reporter_id > profiles.id
+Ref: discussion_reports.restored_by > profiles.id
+Ref: learner_lesson_progress.learner_id > profiles.id
+Ref: learner_lesson_progress.lesson_id > lessons.id
+Ref: lesson_review_events.actor_id > profiles.id
+Ref: lesson_review_events.lesson_id > lessons.id
+Ref: lesson_validation_runs.created_by > profiles.id
+Ref: lesson_validation_runs.lesson_id > lessons.id
+Ref: lessons.chapter_id > chapters.id
+Ref: lessons.created_by > profiles.id
+Ref: lessons.reviewed_by > profiles.id
+Ref: lessons.submitted_by > profiles.id
+Ref: lessons.updated_by > profiles.id
+Ref: materials.lesson_id > lessons.id
+Ref: practice_attempt_details.attempt_id > practice_attempts.id
+Ref: practice_attempt_details.course_id > courses.id
+Ref: practice_attempt_details.question_id > questions.id
+Ref: practice_attempts.course_id > courses.id
+Ref: practice_attempts.user_id > profiles.id
+Ref: question_history.question_id > questions.id
+Ref: question_options.question_id > questions.id
+Ref: questions.ai_practice_set_id > ai_practice_sets.id
+Ref: questions.chapter_id > chapters.id
+Ref: questions.course_id > courses.id
+Ref: questions.generated_for_user_id > profiles.id
+Ref: questions.lesson_id > lessons.id
+Ref: quiz_attempt_answers.detail_id > quiz_attempt_details.id
+Ref: quiz_attempt_details.attempt_id > quiz_attempts.id
+Ref: quiz_attempt_details.question_id > questions.id
+Ref: quiz_attempts.quiz_id > quizzes.id
+Ref: quiz_questions.question_id > questions.id
+Ref: quiz_questions.quiz_id > quizzes.id
+Ref: quizzes.chapter_id > chapters.id
+Ref: quizzes.course_id > courses.id
+Ref: user_course_follows.course_id > courses.id
+Ref: user_course_follows.learner_id > profiles.id
+Ref: user_notifications.actor_id > profiles.id
+Ref: user_notifications.recipient_id > profiles.id
