@@ -117,9 +117,25 @@ export class AuthService {
     }
 
     // Re-read after authentication so a concurrent ban/role change takes effect.
-    const { data: currentProfile, error: profileError } = await this.supabaseService.getAdminClient()
+    const adminClient = this.supabaseService.getAdminClient();
+    const { data: currentProfile, error: profileError } = await adminClient
       .from('profiles').select('*').eq('id', data.user.id).single();
     if (profileError || !currentProfile) throw new UnauthorizedException('User profile not found');
+
+    // Repair accounts created by the admin flow before the profile sync trigger
+    // was installed. app_metadata can only be changed by trusted Auth Admin code.
+    const operation = data.user.app_metadata?.admin_account_operation;
+    const adminCreatedAccount = operation && typeof operation === 'object'
+      && ['create', 'update', 'disable', 'restore'].includes(operation.action);
+    if (currentProfile.role === 'learner' && adminCreatedAccount) {
+      const { data: repairedProfile, error: repairError } = await adminClient.from('profiles')
+        .update({ role: 'content_manager' }).eq('id', data.user.id).select('*').single();
+      if (repairError || !repairedProfile) {
+        this.logger.error(`Could not repair admin-created account role for ${data.user.id}`);
+        throw new HttpException('Không thể cập nhật quyền tài khoản.', HttpStatus.SERVICE_UNAVAILABLE);
+      }
+      Object.assign(currentProfile, repairedProfile);
+    }
     assertAccountActive(currentProfile);
     assertTokenCurrent(currentProfile, data.session?.access_token ?? '');
 
