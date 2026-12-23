@@ -71,6 +71,15 @@ export class AdminAccountsService {
     });
     if (error) this.authError(error);
     if (!data.user) this.fail(503, 'ACCOUNT_OPERATION_FAILED', 'Không thể tạo tài khoản.');
+
+    // Keep account creation working when production has not installed the
+    // profile-sync trigger yet. This write uses the server-only service role.
+    const { error: profileError } = await this.supabase.getAdminClient().from('profiles')
+      .update({ role: 'content_manager' }).eq('id', data.user.id);
+    if (profileError) {
+      this.logger.error(`Could not assign content_manager role to account ${data.user.id}`);
+      this.fail(503, 'ACCOUNT_ROLE_NOT_ASSIGNED', 'Không thể gán quyền content manager cho tài khoản.');
+    }
     return { id: data.user.id };
   }
 
