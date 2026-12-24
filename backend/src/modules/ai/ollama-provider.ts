@@ -5,7 +5,11 @@ export type LocalMessage = {
   role: 'system' | 'user' | 'assistant';
   content: string;
 };
-export type LocalOptions = { schema?: object; maxTokens?: number };
+export type LocalOptions = {
+  schema?: object;
+  maxTokens?: number;
+  deadline?: number;
+};
 
 /** One bounded queue shared by every AI flow using the application's ConfigService. */
 export class OllamaProvider {
@@ -99,7 +103,7 @@ export class OllamaProvider {
     }
   }
 
-  private async acquire(): Promise<void> {
+  private async acquire(deadline?: number): Promise<void> {
     if (!this.active) {
       this.active = true;
       return;
@@ -115,9 +119,20 @@ export class OllamaProvider {
         () => {
           const index = this.waiting.indexOf(grant);
           if (index >= 0) this.waiting.splice(index, 1);
-          reject(this.error('AI_LOCAL_BUSY'));
+          reject(
+            this.error(
+              deadline !== undefined && Date.now() >= deadline
+                ? 'AI_LOCAL_TIMEOUT'
+                : 'AI_LOCAL_BUSY',
+            ),
+          );
         },
-        this.number('OLLAMA_QUEUE_TIMEOUT_MS', 20000, 100, 60000),
+        Math.min(
+          this.number('OLLAMA_QUEUE_TIMEOUT_MS', 20000, 100, 60000),
+          deadline === undefined
+            ? Infinity
+            : Math.max(1, deadline - Date.now()),
+        ),
       );
       this.waiting.push(grant);
     });
@@ -140,14 +155,24 @@ export class OllamaProvider {
       this.number('OLLAMA_MAX_INPUT_CHARS', 30000, 1000, 60000)
     )
       throw this.error('AI_LOCAL_CONTEXT_LIMIT');
-    await this.acquire();
+    if (options.deadline !== undefined && Date.now() >= options.deadline)
+      throw this.error('AI_LOCAL_TIMEOUT');
+    await this.acquire(options.deadline);
     try {
       const response = await fetch(url, {
         method: 'POST',
         redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(
-          this.number('OLLAMA_TIMEOUT_MS', 180000, 100, 300000),
+          Math.max(
+            1,
+            Math.min(
+              this.number('OLLAMA_TIMEOUT_MS', 180000, 100, 300000),
+              options.deadline === undefined
+                ? Infinity
+                : options.deadline - Date.now(),
+            ),
+          ),
         ),
         body: JSON.stringify({
           model: this.model,
